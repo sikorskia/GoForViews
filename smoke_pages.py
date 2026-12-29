@@ -2,11 +2,12 @@
 
 import mimetypes
 import shutil
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+
 from playwright.sync_api import sync_playwright
 
 
@@ -134,10 +135,39 @@ def check():
             server.shutdown()
 
 
+def check_lite():
+    with TemporaryDirectory() as tmp, sync_playwright() as pw:
+        file = Path(tmp) / "Lekka mapa.html"
+        shutil.copyfile("GoForViews.html", file)
+        browser = pw.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page(offline=True)
+        errors, requests = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: requests.append(r.url))
+        try:
+            page.goto(file.as_uri())
+            page.wait_for_selector(".place span")
+            page.wait_for_function(
+                "document.querySelector('img.leaflet-tile')?.naturalWidth===512"
+            )
+            page.select_option("#jump", index=1)
+            page.wait_for_function("map.getZoom()===12")
+            page.evaluate("()=>{map.panBy([200,0],{animate:false})}")
+            page.wait_for_function(
+                "document.querySelector('.leaflet-tile-container:last-child img')?.naturalWidth===512"
+            )
+            page.click("#restore")
+            page.wait_for_function("map.getZoom()<12")
+            assert not errors, errors
+            assert requests == [file.as_uri()], requests
+        finally:
+            browser.close()
+
+
 def check_html():
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         file = Path(tmp) / "Moja mapa.html"
-        shutil.copyfile("GoForViews.html", file)
+        shutil.copyfile("GoForViews-Interaktywny.html", file)
         browser = pw.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page(offline=True)
         errors = []
@@ -175,5 +205,6 @@ def check_html():
 
 
 if __name__ == "__main__":
+    check_lite()
     check_html()
     check()

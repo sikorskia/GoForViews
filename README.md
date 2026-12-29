@@ -23,9 +23,11 @@ Dodatkowe bloki atlasu powstają na komputerze z dotychczasowymi analizami SRTM 
 
 ## Eksport do GitHub Pages
 
-Uruchom `Generuj-Pages.cmd` po zmianie danych. Skrypt tworzy z zapisanej wspólnej mapy katalog `pages`, paczkę `widoki-pages.zip` i samodzielny plik `GoForViews.html`. Nie publikuje plików. Lokalny podgląd eksportu po uruchomieniu `Podglad.cmd` jest dostępny pod [adresem /pages/](http://127.0.0.1:8766/pages/). Jeśli eksport powstał pierwszy raz podczas pracy serwera, uruchom ponownie podgląd.
+Uruchom `Generuj-Pages.cmd` po zmianie danych. Skrypt tworzy z zapisanej wspólnej mapy katalog `pages`, paczkę `widoki-pages.zip` i dwa samodzielne pliki HTML. Nie publikuje plików. Lokalny podgląd eksportu po uruchomieniu `Podglad.cmd` jest dostępny pod [adresem /pages/](http://127.0.0.1:8766/pages/). Jeśli eksport powstał pierwszy raz podczas pracy serwera, uruchom ponownie podgląd.
 
-**Jeden plik do udostępnienia.** Otwórz `GoForViews.html` dwuklikiem w aktualnym Edge, Chrome lub Firefox. Możesz skopiować sam plik na inny komputer. Zawiera te same regiony i filtry co Pages oraz uproszczony podkład wektorowy z lokalnie zapisanych danych OSM, w zakresie dostępnym na dysku podczas eksportu. Podkład pomija budynki i drobne elementy. Do przeglądania nie potrzeba Pythona ani internetu. Otwarcie Mapy.com lub Street View wymaga połączenia. Generator zastępuje ten plik przy każdym uruchomieniu. Plik pozostaje poza ZIP-em i repozytorium.
+**Lekka mapa do udostępnienia.** Otwórz `GoForViews.html` dwuklikiem w aktualnym Edge, Chrome lub Firefox. Wystarczy skopiować ten jeden plik. Kolorowe odcinki pokazują domyślne kategorie dróg na otwartym terenie od 15 pkt. Przy nakładaniu się odcinków na jeden piksel wygrywa najwyższa ocena. Podkład z lokalnych danych OSM i drogi są zapisane jako kafle WebP do poziomu 12. Dwa ostatnie zbliżenia powiększają obraz. Nazwy miejscowości pozostają tekstem. Możesz przesuwać mapę, zmieniać skalę i wybrać miejscowość.
+
+**Wersja z filtrami.** `GoForViews-Interaktywny.html` zawiera te same regiony i filtry co Pages oraz uproszczony podkład wektorowy z lokalnie zapisanych danych OSM. Obie wersje działają bez Pythona i internetu. Otwarcie Mapy.com lub Street View w wersji interaktywnej wymaga połączenia. Generator zastępuje oba pliki przy każdym uruchomieniu. Pozostają poza ZIP-em i repozytorium.
 
 Po wygenerowaniu kolejnej wersji zapisz zmiany na `main` i odśwież lokalną gałąź strony. Poniższe polecenia nie wysyłają danych do sieci.
 

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoForViews · Drogi widokowe</title>
+  <link rel="stylesheet" href="leaflet/leaflet.css" />
+  <style>
+    body {
+      margin: 0;
+      color: #163d34;
+      font: 14px system-ui;
+    }
+    #map {
+      position: absolute;
+      inset: 0;
+      background: #f8f6ec;
+    }
+    header,
+    aside {
+      position: absolute;
+      z-index: 500;
+      left: 14px;
+      background: white;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 14px #15392826;
+    }
+    header {
+      top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 104px);
+    }
+    strong {
+      font-size: 18px;
+      letter-spacing: -0.6px;
+    }
+    button,
+    select {
+      font: inherit;
+      border: 1px solid #cad6ce;
+      border-radius: 7px;
+      background: white;
+      color: inherit;
+      padding: 6px;
+      cursor: pointer;
+    }
+    select {
+      max-width: 170px;
+    }
+    button {
+      background: #17604e;
+      color: white;
+      padding-inline: 12px;
+    }
+    aside {
+      bottom: 24px;
+      font-size: 12px;
+    }
+    aside div {
+      border-radius: 5px;
+      height: 7px;
+      margin: 6px 0;
+      background: linear-gradient(90deg, #52a577, #f6be36 42%, #e54032);
+    }
+    span.end {
+      float: right;
+    }
+    .place {
+      width: max-content !important;
+      text-shadow:
+        0 0 3px white,
+        1px 1px white,
+        -1px -1px white,
+        1px -1px white,
+        -1px 1px white;
+      color: #36453b;
+      font: 600 14px system-ui;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .place span {
+      display: block;
+      transform: translate(-50%, -50%);
+    }
+    .village {
+      font: 12px system-ui;
+    }
+    .city {
+      font-size: 17px;
+    }
+    @media (max-width: 560px) {
+      header {
+        gap: 6px;
+        padding: 8px;
+      }
+      strong {
+        width: 100%;
+        font-size: 15px;
+      }
+      select {
+        max-width: 36vw;
+      }
+      aside {
+        padding: 7px 10px;
+      }
+    }
+  </style>
+  <body>
+    <div id="map"></div>
+    <header>
+      <strong>GoForViews</strong
+      ><select id="jump" aria-label="Przejdź do miejscowości">
+        <option value="">Miejscowość…</option></select
+      ><button id="restore">Całość</button>
+    </header>
+    <aside>
+      <b>Widokowość · teren otwarty</b>
+      <div></div>
+      15 pkt<span class="end">35+ pkt</span>
+    </aside>
+    <script src="leaflet/leaflet.js"></script>
+    <!--DATA-->
+    <script>
+      const data = JSON.parse(document.getElementById("data").textContent);
+      const map = L.map("map", {
+        zoomControl: false,
+        minZoom: 5,
+        maxZoom: 14,
+        maxBounds: L.latLngBounds(data.bounds).pad(0.25),
+        maxBoundsViscosity: 1,
+      });
+      L.control.zoom({ position: "topright" }).addTo(map);
+      const Raster = L.GridLayer.extend({
+        createTile(c) {
+          const src = document.getElementById(
+            "t" + c.z + "-" + c.x + "-" + c.y,
+          );
+          if (!src) return document.createElement("div");
+          const img = new Image();
+          img.alt = "";
+          img.src = "data:image/webp;base64," + src.textContent;
+          return img;
+        },
+      });
+      new Raster({
+        tileSize: 512,
+        minNativeZoom: 8,
+        maxNativeZoom: 12,
+        noWrap: true,
+        keepBuffer: 1,
+        bounds: L.latLngBounds(data.bounds).pad(0.02),
+        attribution:
+          "© OpenStreetMap contributors · ODbL | NASA SRTMGL1 · GUGiK",
+      }).addTo(map);
+      const names = L.layerGroup().addTo(map);
+      const jump = document.getElementById("jump");
+      const towns = new Map();
+      for (const [lat, lon, name, kind] of data.labels) {
+        if (
+          kind !== "village" &&
+          L.latLngBounds(data.bounds).contains([lat, lon])
+        )
+          towns.set(name, [lat, lon]);
+      }
+      for (const [lat, lon, name] of data.towns) towns.set(name, [lat, lon]);
+      for (const name of [...towns.keys()].sort((a, b) =>
+        a.localeCompare(b, "pl"),
+      ))
+        jump.add(new Option(name, name));
+      jump.onchange = () => {
+        if (jump.value) map.setView(towns.get(jump.value), 12);
+      };
+      function restore() {
+        jump.value = "";
+        map.fitBounds(data.bounds, {
+          paddingTopLeft: [14, 94],
+          paddingBottomRight: [14, 78],
+        });
+      }
+      document.getElementById("restore").onclick = restore;
+      const classes = ["city", "town", "village"];
+      data.labels.sort((a, b) => classes.indexOf(a[3]) - classes.indexOf(b[3]));
+      map.on("moveend", () => {
+        names.clearLayers();
+        const visible = map.getBounds().pad(0.1),
+          used = [];
+        for (const [lat, lon, name, kind] of data.labels) {
+          if (
+            (kind === "village" && map.getZoom() < 11) ||
+            !visible.contains([lat, lon])
+          )
+            continue;
+          const { x, y } = map.latLngToContainerPoint([lat, lon]),
+            w = 5 * name.length + 6;
+          if (
+            used.some(
+              (p) => Math.abs(p.y - y) < 24 && Math.abs(p.x - x) < w + p.w,
+            )
+          )
+            continue;
+          used.push({ x, y, w });
+          const html = document.createElement("span");
+          html.textContent = name;
+          L.marker([lat, lon], {
+            icon: L.divIcon({
+              html,
+              className: "place " + kind,
+              iconSize: [0, 0],
+            }),
+            interactive: false,
+            keyboard: false,
+          }).addTo(names);
+        }
+      });
+      restore();
+    </script>
+  </body>
+</html>

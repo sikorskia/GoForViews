@@ -1,19 +1,21 @@
 """Build a self-contained static data release from the local merged atlas."""
 
 import base64
-import re
 import gzip
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
 import shapely as s
-import terrain
+
 import atlas
+import lite_map
 import road_types
+import terrain
 
 ROOT = Path(__file__).resolve().parent
 
@@ -35,15 +37,15 @@ def export_data(dest):
         for k in ("areas", "step", "range_km", "directions", "towns")
         if k in config
     }
-    info = dict(
-        id="merged",
-        config=config,
-        samples=len(ids),
-        km=float(d.f[ids, 9].sum(dtype=float)) / 1000,
-        categories={k: road_types.LABELS[k] for k in categories},
-        default_categories=road_types.DEFAULT,
-        tiles=[],
-    )
+    info = {
+        "id": "merged",
+        "config": config,
+        "samples": len(ids),
+        "km": float(d.f[ids, 9].sum(dtype=float)) / 1000,
+        "categories": {k: road_types.LABELS[k] for k in categories},
+        "default_categories": road_types.DEFAULT,
+        "tiles": [],
+    }
     # One owner per segment. Use actual endpoint bounds for boundary queries.
     grid = d.a[ids, 4] // 3500000 * 10000 + d.a[ids, 5] // 2500000
     # Optional layers travel separately so the default view stays small.
@@ -174,14 +176,7 @@ def background_data():
     }
 
 
-def single_file(dest, target):
-    """Inline the same Pages release. Keep compressed tiles separate for lazy decoding."""
-    html = (dest / "index.html").read_text(encoding="utf8")
-    info = json.loads((dest / "overview.json").read_bytes())
-    html = html.replace(
-        "window.preview={pages:true}", "window.preview={pages:true,bundle:true}"
-    )
-
+def inline_assets(dest, html):
     def stylesheet(match):
         css = (dest / match[1]).read_text(encoding="utf8")
 
@@ -199,13 +194,40 @@ def single_file(dest, target):
         js = (dest / match[1]).read_text(encoding="utf8")
         return "<script>" + js.replace("</script", r"<\/script") + "\n</script>"
 
-    html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', stylesheet, html)
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)" */?>', stylesheet, html)
     html = re.sub(r'<script src="([^"]+)"></script>', script, html)
+    license_text = (dest / "leaflet/LICENSE").read_text(encoding="utf8")
+    return html.replace(
+        "</title>", "</title><!-- Leaflet\n" + license_text + "-->\n", 1
+    )
+
+
+def lightweight(dest, target):
+    html = inline_assets(dest, (ROOT / "web/lite.html").read_text(encoding="utf8"))
+    before, after = html.split("<!--DATA-->")
+    with target.open("w", encoding="utf8", newline="\n") as out:
+        out.write(before)
+        info = lite_map.tiles(dest, out)
+        out.write(
+            '<script type="application/json" id="data">'
+            + compact(info).decode().replace("<", r"\u003c")
+            + "</script>"
+            + after
+        )
+
+
+def single_file(dest, target):
+    """Inline the same Pages release. Keep compressed tiles separate for lazy decoding."""
+    html = (dest / "index.html").read_text(encoding="utf8")
+    info = json.loads((dest / "overview.json").read_bytes())
+    html = html.replace(
+        "window.preview={pages:true}", "window.preview={pages:true,bundle:true}"
+    )
+
+    html = inline_assets(dest, html)
     before, after = html.split("<script>window.offline=null", 1)
     with target.open("w", encoding="utf8", newline="\n") as out:
         out.write(before)
-        license_text = (dest / "leaflet/LICENSE").read_text(encoding="utf8")
-        out.write("<!-- Leaflet\n" + license_text + "-->\n")
         for key, obj in [("overview", info), ("baselayer", background_data())]:
             out.write(
                 f'<script type="application/json" id="{key}">'
@@ -226,10 +248,14 @@ def main():
         export_data(dest)
         assets(dest)
         atlas.read_layer.cache_clear()
-        print("Tworzę samodzielny GoForViews.html…", flush=True)
-        standalone = dest / "GoForViews.html"
-        single_file(dest, standalone)
-        standalone.replace(ROOT / standalone.name)
+        for name, make in [
+            ("GoForViews.html", lightweight),
+            ("GoForViews-Interaktywny.html", single_file),
+        ]:
+            print(f"Tworzę {name}…", flush=True)
+            standalone = dest / name
+            make(dest, standalone)
+            standalone.replace(ROOT / name)
         with ZipFile(dest / "widoki-pages.zip", "w", ZIP_DEFLATED) as out:
             for file in sorted(dest.rglob("*")):
                 if file.is_file() and file.suffix != ".zip":
@@ -237,7 +263,9 @@ def main():
         (dest / "widoki-pages.zip").replace(ROOT / "widoki-pages.zip")
         # Update generated files only. The ZIP always contains a clean release.
         shutil.copytree(dest, ROOT / "pages", dirs_exist_ok=True)
-        print("Gotowe: GoForViews.html, pages/index.html i widoki-pages.zip")
+        print(
+            "Gotowe: GoForViews.html, GoForViews-Interaktywny.html, pages/index.html i widoki-pages.zip"
+        )
 
 
 if __name__ == "__main__":
