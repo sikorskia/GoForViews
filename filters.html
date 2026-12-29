@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoForViews · Mapa panoram</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="web/style.css">
+<body>
+<main id="map"></main>
+<aside>
+<header><svg width="45" height="40" viewBox="0 0 46 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle fill="#ffb751" stroke="none" cx="30" cy="10" r="8"/><path d="M2 32 17 6 32 32ZM26 22 33 15 44 32H31M11 17 17 20 21 15"/></svg><div><h1>GoForViews</h1><small>Widokowość dróg i szlaków</small></div></header>
+<div id="online">
+<nav><button class="active" id="setup">Zaplanuj</button><button id="saved">Wyniki</button></nav>
+<section id="form">
+<h2>1 &nbsp; Obszary</h2>
+<div class="row"><button id="circle">◯ &nbsp; Koło</button><button id="rect">▭ &nbsp; Prostokąt</button></div>
+<p id="hint">Wybierz kształt i zaznacz dwa punkty na mapie.</p>
+<div id="areas"></div>
+<h2>2 &nbsp; Sieć dróg</h2>
+<div id="kinds"></div>
+<label><input type="checkbox" id="only"> Zawęź wybór do asfaltu</label>
+<p id="rule"></p>
+<details open><summary>3 &nbsp; Parametry analizy</summary><label for="model">Model wysokości</label>
+<select id="model"><option value="classic">Klasyczny · Copernicus</option><option value="srtm">NASA SRTM · 30 m (ESA)</option><option value="hybrid">Hybrydowy · Geoportal + globalny</option></select>
+<p id="modelHelp" hidden>Do 500 m grunt i pokrycie terenu co 2 m. Dalej do 5 km grunt co 5 m. Powyżej 5 km Copernicus lub Skadi. Wymaga pełnego pokrycia Geoportalu w pobliżu. Do pierwszej próby wybierz zasięg 5 km.</p>
+<div id="params"></div><p>Pełny zasięg wymaga większego bufora DEM. Model powierzchni może już uwzględniać drzewa.</p></details>
+<details><summary>Wagi oceny</summary><div id="weights"></div><p>Wagi są normalizowane do 100 pkt. Zmiana korzysta z zapisanych składników oceny.</p></details>
+<button id="plan">Sprawdź pokrycie</button><div id="coverage"></div>
+<div class="row"><button id="download">Pobierz braki</button><button class="primary" id="start">Przelicz</button></div>
+<details><summary>Pamięć na dysku</summary><button id="refresh">Odśwież źródła dla wyboru</button><div id="cache"></div></details>
+</section>
+<section hidden id="history"><h2>Zapisane analizy</h2><p>Włącz kilka warstw, aby je porównać.</p><div id="results"></div></section>
+<section><details open><summary>Zadania</summary><div id="jobs"></div></details></section>
+</div>
+<section id="styles" hidden>
+<h2 id="scope">Widoczność</h2>
+<details id="planner">
+<summary>Trasa w Mapy.com · <span id="pointCount">0</span>/17</summary>
+<p>Prawy przycisk na mapie otwiera też Street View. Włącz szybkie dodawanie, by wskazywać kolejne punkty lewym przyciskiem.</p>
+<label><input id="quickAdd" type="checkbox"> Szybkie dodawanie punktów</label>
+<select id="profile" aria-label="Rodzaj trasy">
+<option value="foot_fast">Bieg · profil pieszy szybki</option>
+<option value="foot_hiking">Pieszo · turystycznie</option>
+<option value="bike_road">Rower szosowy</option>
+<option value="bike_mountain">Rower górski</option>
+</select>
+<ol id="stops"></ol>
+<a id="openPlan" target="_blank" rel="noopener noreferrer" hidden>Otwórz trasę w Mapy.com ↗</a>
+<button id="loop" type="button" hidden>Wróć do startu</button>
+<small id="planInfo" role="status"></small>
+</details>
+<div class="roadChoices" role="group" aria-label="Wybór sieci">
+<button type="button" id="showRoads">Cała sieć<strong id="roadKm"></strong></button>
+<button type="button" id="showAsphalt">Tylko asfalt<strong id="asphaltKm"></strong></button>
+</div>
+<p class="roadNote">Grubsza linia z obwódką oznacza asfalt potwierdzony w OSM. Kolor pokazuje ocenę widoku.</p>
+<div id="selectors"></div>
+<button id="clearFilters" type="button">Wyczyść wszystkie filtry</button>
+<div id="threshold"></div>
+<div class="row" id="presets"></div>
+<p id="stats" aria-live="polite"></p>
+<div id="angles"></div>
+<select id="kind" aria-label="Rodzaj drogi">
+<option value="">Wszystkie drogi i ścieżki</option>
+<option value="street">Ulice i drogi jezdne</option><option value="trail">Szlaki piesze OSM</option>
+<option value="asphalt">Asfalt</option>
+<option value="local">Drogi boczne</option>
+<option value="walk">Ścieżki i drogi piesze</option>
+<option value="track">Drogi polne i leśne</option>
+<option value="cycleway">Drogi rowerowe</option>
+<option value="service">Drogi serwisowe</option>
+<option value="main">Drogi główne</option>
+</select>
+<label><input type="checkbox" id="basemap" checked> Podkład OpenStreetMap</label>
+<small id="tileStatus" role="status"></small>
+<label><input type="checkbox" id="dots"> Pokaż punkty zamiast odcinków</label>
+
+<div class="legend"></div><div class="row"><small>0 pkt</small><small id="max">50+ pkt</small></div>
+<details><summary>Kolory, grubość i krycie</summary><div id="filters"></div></details>
+<select id="wood"><option value="">Wszystkie położenia</option><option value="0">Otwarty teren</option><option value="1">Skraj lasu</option><option value="2">Głębia lasu</option><option value="out">Poza lasem</option><option value="in">W lesie</option></select>
+<input type="search" id="route" placeholder="Szukaj ulicy, numeru drogi lub szlaku">
+<label><input type="checkbox" id="heat"> Zagęszczenie w widoku · długość dróg</label>
+<label><input type="checkbox" id="top"> Ranking panoram</label>
+<div class="row"><label>TOP <input id="count" type="number" min="1" max="100" value="20"></label><label>Odstęp (m) <input id="gap" type="number" min="1" max="50000" value="1400"></label></div>
+<label><input type="checkbox" id="all"> Ranking całej warstwy bez filtrów</label>
+<div id="ranking"></div>
+</section>
+<p id="error" role="alert"></p>
+</aside>
+<script>window.offline=null;window.preview={pages:true}</script>
+<script src="leaflet/leaflet.js"></script>
+<link rel="stylesheet" href="web/atlas.css"><script src="web/pages.js"></script><script src="web/atlas.js"></script><script src="web/map.js"></script>
+</body></html>
