@@ -1,0 +1,163 @@
+.atlas #atlasPanel {
+  padding-top: 14px;
+  padding-bottom: 0;
+}
+.atlas #map {
+  background: #edf1e9;
+}
+.atlas #home {
+  font-weight: 650;
+  text-align: left;
+  background: #e6efe9;
+  color: #115641;
+  border: 0;
+  padding: 10px 12px;
+}
+.baseChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-weight: 600;
+}
+.atlasLoading {
+  position: fixed;
+  top: 16px;
+  left: calc(50% + 180px);
+  transform: translateX(-50%);
+  z-index: 1100;
+  padding: 9px 16px;
+  border-radius: 30px;
+  background: #123e34;
+  color: white;
+  box-shadow: 0 2px 6px #0002;
+  font-weight: 600;
+  pointer-events: none;
+}
+#scope {
+  margin-bottom: 2px;
+}
+#regionMeta {
+  color: #547164;
+}
+.atlas #stats {
+  font-weight: 600;
+}
+.atlas #error {
+  margin: 0 20px;
+}
+@media (max-width: 720px) {
+  .atlasLoading {
+    left: 50%;
+  }
+}
+
+#stopServer:not([hidden]) {
+  display: block;
+  width: auto;
+  margin: 18px auto;
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  font-size: 12px;
+  color: #516c60;
+}
+#atlasPanel label[hidden] {
+  display: none;
+}
+
+#atlasPanel #home {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+  padding: 9px 10px;
+}
+#jump {
+  flex: 1;
+  font-weight: 650;
+}
+#classes {
+  border: 1px solid #cad7cf;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: white;
+  margin: 4px 0;
+}
+#classes summary {
+  margin: 0;
+  font-size: 14px;
+}
+#classCount {
+  float: right;
+  font-weight: 500;
+  color: #34715c;
+}
+#classes .row {
+  margin-top: 7px;
+}
+#classes .row button {
+  width: auto;
+  flex: 1;
+  padding: 6px 3px;
+  font-size: 12px;
+}
+#classes .row button:first-child {
+  flex: 1.55;
+}
+#classList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  font-size: 12px;
+  margin: 6px 0;
+}
+#classList label {
+  gap: 5px;
+  line-height: 1.23;
+  cursor: pointer;
+}
+#classes small {
+  display: block;
+  margin: 6px 0;
+  color: #586b61;
+}
+#surfaceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+#surfaceRow label {
+  font-weight: 600;
+  cursor: pointer;
+}
+#restore {
+  border: 0;
+  background: transparent;
+  color: #12654c;
+  text-decoration: underline;
+  font-size: 12px;
+  width: auto;
+  padding: 3px;
+}
+
+#extraRoads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 13px;
+}
+#extraRoads label {
+  cursor: pointer;
+}
+#scoring summary {
+  margin: 10px 0 4px;
+  font-size: 14px;
+  color: #115641;
+}
+#scoring p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 6px 0;
+  color: #334c43;
+}

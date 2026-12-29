@@ -1,0 +1,111 @@
+"""Run the zipped Pages release under a repository subpath, without internet."""
+
+import mimetypes
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zipfile import ZipFile
+from playwright.sync_api import sync_playwright
+
+
+def check():
+    with ZipFile("widoki-pages.zip") as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            key = path.removeprefix("/widoki/") or "index.html"
+            if not path.startswith("/widoki/") or key not in files:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                mimetypes.guess_type(key)[0] or "application/octet-stream",
+            )
+            self.end_headers()
+            self.wfile.write(files[key])
+
+        def log_message(self, *args):
+            pass
+
+    with (
+        ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server,
+        sync_playwright() as pw,
+    ):
+        server.request_queue_size = 64
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page()
+        page.set_default_timeout(12000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.route("https://**/*", lambda r: r.abort())
+        page.goto(
+            f"http://127.0.0.1:{server.server_port}/widoki/",
+            wait_until="domcontentloaded",
+        )
+
+        def wait():
+            page.wait_for_function(
+                "document.querySelector('#loadingView')?.hidden && record?.screen"
+            )
+            print(page.inner_text("#stats"), flush=True)
+
+        try:
+            wait()
+            initial = page.evaluate("record.data.length")
+            assert page.evaluate(
+                "![...pagesCache.keys()].some(k=>k.includes('track')||k.includes('walk'))"
+            )
+            assert page.is_checked("#class-service")
+            assert not page.is_checked("#extra-track") and not page.is_checked(
+                "#extra-walk"
+            )
+            assert not page.locator("#class-fast").count()
+            page.click("#scoring summary")
+            assert "undefined" not in page.inner_text("#scoreDescription")
+            page.check("#extra-track")
+            wait()
+            tracks = page.evaluate("record.data.length")
+            assert tracks > initial and page.is_checked("#class-track")
+            page.check("#extra-walk")
+            wait()
+            assert page.evaluate(
+                "record.data.length/7===overviewRegion.samples && record.data.length>"
+                + str(tracks)
+            )
+            page.click("#restore")
+            wait()
+            assert page.evaluate("record.data.length") == initial
+            assert page.input_value("#low") == "15" and page.input_value("#wood") == "0"
+            assert not page.is_checked("#asphaltOnly") and page.is_checked(
+                "#class-national"
+            )
+            assert page.evaluate("record.detail(record.data[6])[2][0]>=15")
+            page.evaluate("()=>{map.setView([49.70618,20.42168],15,{animate:false})}")
+            wait()
+            assert page.evaluate("record.data.length>0")
+            page.check("#top")
+            page.locator("#ranking button").first.wait_for()
+            page.fill("#low", "100")
+            page.wait_for_function("record.data.length===0")
+            page.click("#restore")
+            page.wait_for_function("record.data.length>0")
+            page.set_viewport_size({"width": 390, "height": 830})
+            page.click("#home")
+            page.wait_for_function("n=>record.data.length===n", arg=initial)
+            assert not errors, errors
+        finally:
+            print(
+                errors[:3],
+                page.inner_text("#error"),
+                page.locator("#loadingView").text_content(),
+            )
+            browser.close()
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    check()

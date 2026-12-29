@@ -1,0 +1,50 @@
+# Python and Node
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local GIS data, analysis results and temporary files
+.scenic-cache/
+.scenic-web/
+*.part
+*.tmp
+*.log
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.npz
+*.npy
+*.osm
+*.pbf
+*.tif
+*.tiff
+*.mbtiles
+
+# Standalone exports. Keep web/ sources and the static pages/ release.
+/*.html
+/*.png
+/*.gpx
+/*.zip
+/.pages-build-*/
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

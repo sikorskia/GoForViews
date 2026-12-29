@@ -1,0 +1,381 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #163d34;
+  background: #f8faf6;
+  font: 14px/1.45 system-ui;
+}
+#map {
+  position: fixed;
+  inset: 0 0 0 360px;
+  background-color: #e4eae3;
+  background-image:
+    linear-gradient(#798b7917 1px, transparent 1px),
+    linear-gradient(90deg, #798b7917 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+aside {
+  width: 360px;
+  height: 100dvh;
+  overflow: auto;
+  box-shadow: 0 0 24px #163d3422;
+  position: relative;
+}
+header,
+nav,
+.row,
+label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  background: #113f36;
+  color: white;
+  padding: 18px 22px;
+  gap: 14px;
+}
+h1 {
+  font-size: 25px;
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: -1px;
+}
+small {
+  font-size: 12px;
+}
+header small {
+  color: #c6dfcc;
+}
+h2,
+summary {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 16px 0 10px;
+}
+summary {
+  cursor: pointer;
+}
+nav {
+  background: #fff;
+  gap: 0;
+}
+nav button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 13px;
+}
+.active {
+  border-color: #168366;
+  color: #06765d;
+}
+section {
+  padding: 0 20px 14px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  accent-color: #147659;
+}
+button,
+select,
+input[type="search"],
+input[type="number"],
+input[type="text"] {
+  border: 1px solid #cad7cf;
+  background: white;
+  padding: 8px;
+  border-radius: 8px;
+  min-width: 0;
+}
+input[type="search"],
+select,
+button {
+  width: 100%;
+  margin: 3px 0;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  background: #e2eee4;
+}
+button.primary,
+.primary:hover {
+  color: white;
+  background: #147659;
+}
+label {
+  padding: 4px 0;
+  gap: 7px;
+}
+input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+p {
+  color: #566d64;
+  font-size: 12px;
+}
+#params {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#params label {
+  display: block;
+  font-size: 12px;
+}
+#params input,
+#params select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.row {
+  justify-content: space-between;
+}
+.card {
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #dee5dd;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.card button {
+  font-size: 12px;
+  padding: 5px;
+}
+.card a {
+  color: #087958;
+  margin-right: 12px;
+}
+.legend {
+  height: 8px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #395bc2, #109b95, #f6be36, #e54032);
+}
+#filters label {
+  justify-content: space-between;
+  font-size: 12px;
+}
+#error:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  padding: 12px;
+  background: #ffe5dc;
+  color: #8f3424;
+}
+progress {
+  width: 100%;
+  accent-color: #147659;
+}
+.rank {
+  background: #153e35;
+  border: 2px solid white;
+  color: white;
+  text-align: center;
+  border-radius: 50%;
+  font-weight: bold;
+  line-height: 22px;
+}
+.leaflet-popup-content {
+  white-space: pre-line;
+}
+#jobs {
+  font-size: 12px;
+}
+#map.drawing {
+  cursor: crosshair;
+}
+@media (max-width: 720px) {
+  #map {
+    inset: 0 0 52dvh;
+  }
+  aside {
+    position: fixed;
+    width: 100%;
+    bottom: 0;
+    height: 52dvh;
+  }
+  header {
+    padding: 9px 18px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+}
+#weights label {
+  justify-content: space-between;
+}
+#weights input {
+  width: 76px;
+}
+#count,
+#gap {
+  width: 72px;
+}
+
+#threshold label,
+#angles label {
+  display: block;
+  font-weight: 650;
+  font-size: 14px;
+}
+#threshold input,
+#angles input {
+  display: block;
+  width: 100%;
+  margin: 7px 0 0;
+  cursor: pointer;
+}
+#presets {
+  gap: 5px;
+}
+#presets button {
+  padding: 6px 3px;
+  font-size: 13px;
+}
+#presets button[aria-pressed="true"] {
+  color: white;
+  background: #12674e;
+  border-color: #12674e;
+}
+#stats {
+  margin: 5px 0;
+  color: #15634f;
+  font-weight: 600;
+}
+#tileStatus {
+  display: block;
+  color: #80501c;
+}
+#styles {
+  border-bottom: 1px solid #dfe7df;
+}
+#scope {
+  margin-top: 12px;
+}
+#styles details {
+  margin-bottom: 10px;
+}
+#styles summary {
+  font-size: 14px;
+  margin: 6px 0;
+}
+#styles label {
+  padding: 3px 0;
+}
+
+#presets button:first-child {
+  min-width: 76px;
+}
+#presets button {
+  font-size: 12px;
+  padding: 7px 1px;
+}
+#presets {
+  gap: 4px;
+}
+
+.roadChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.roadChoices button {
+  font-size: 13px;
+  margin: 0;
+  text-align: left;
+  padding: 9px 12px;
+}
+.roadChoices button strong {
+  display: block;
+  font-size: 17px;
+}
+.roadChoices button[aria-pressed="true"] {
+  background: #12674e;
+  border-color: #12674e;
+  color: #fff;
+}
+.roadNote {
+  margin: 6px 0;
+}
+#clearFilters {
+  font-size: 12px;
+  padding: 2px 0;
+  text-align: right;
+  text-decoration: underline;
+  border: none;
+  background: none;
+  color: #11624a;
+}
+#selectors input,
+#selectors select {
+  padding: 6px 8px;
+}
+
+#planner {
+  margin: 8px 0 12px;
+  border: 1px solid #cad7cf;
+  border-radius: 9px;
+  padding: 9px;
+  background: #fff;
+}
+#planner summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+#planner p {
+  font-size: 12px;
+}
+#stops {
+  padding: 0;
+  margin: 4px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+#stops li {
+  display: grid;
+  grid-template-columns: 1fr 32px 32px;
+  gap: 4px;
+}
+#stops button:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.stopPin {
+  background: #153d35;
+  color: white;
+  border: 2px solid white;
+  box-sizing: border-box;
+  border-radius: 50%;
+  font: bold 13px/22px system-ui;
+  text-align: center;
+  box-shadow: 0 1px 5px #0006;
+}
+.locationActions {
+  margin-top: 8px;
+  min-width: 195px;
+}
+.locationActions a,
+#openPlan:not([hidden]) {
+  display: block;
+  text-align: center;
+  background: #147659;
+  color: #fff;
+  font-weight: bold;
+  text-decoration: none;
+  padding: 9px;
+  border-radius: 8px;
+}
