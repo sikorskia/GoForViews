@@ -189,7 +189,7 @@ function chooseRegion(r) {
 async function startAtlas() {
   $("online").hidden = true;
   document.body.classList.add("atlas");
-  document.title = "VistaWays · Mapa regionów";
+  document.title = "GoForViews · Mapa regionów";
   const panel = document.createElement("section");
   panel.id = "atlasPanel";
   panel.innerHTML =
@@ -278,7 +278,12 @@ async function startAtlas() {
     },
   );
   setupFilters();
-  const places = overviewRegion.config.areas.sort((a, b) =>
+  const towns = (overviewRegion.config.towns || []).map(([lat, lon, name]) => ({
+    name,
+    geometry: { type: "Point", coordinates: [lon, lat] },
+    radius: 5000,
+  }));
+  const places = [...overviewRegion.config.areas, ...towns].sort((a, b) =>
     a.name.localeCompare(b.name, "pl"),
   );
   $("jump").add(new Option("Cały obszar", "all"));
@@ -286,7 +291,7 @@ async function startAtlas() {
   $("jump").onchange = () => {
     if (currentRegion.id !== "merged") chooseRegion(overviewRegion);
     const value = $("jump").value;
-    fitAtlas(value === "all" ? places : [places[+value]]);
+    fitAtlas(value === "all" ? overviewRegion.config.areas : [places[+value]]);
   };
   $("home").onclick = () => {
     $("jump").value = "all";

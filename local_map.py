@@ -48,6 +48,26 @@ def place_labels(bounds):
     return sorted(labels, key=priority)
 
 
+def encode_paths(vectors, kind, geometries):
+    parts = s.get_parts(geometries)
+    polygons = s.get_rings(parts)
+    lines = parts[s.get_type_id(parts) == 1]
+    paths = np.concatenate((polygons, lines))
+    if not len(paths):
+        return
+    coords = s.get_coordinates(paths)
+    coords[:, 1] *= -1
+    coords = np.rint((coords / 40075016.68557849 + 0.5) * 2**28).astype("<i4")
+    counts = s.get_num_coordinates(paths).astype("<i4")
+    vectors.append(
+        [
+            kind,
+            len(paths),
+            base64.b64encode(counts.tobytes() + coords.tobytes()).decode(),
+        ]
+    )
+
+
 def render(areas, features=None):
     to_web = Transformer.from_crs(2180, 3857, always_xy=True)
     from_web = Transformer.from_crs(3857, 4326, always_xy=True)
@@ -83,23 +103,7 @@ def render(areas, features=None):
     vectors = []
 
     def add_paths(kind, geometries):
-        parts = s.get_parts(geometries)
-        polygons = s.get_rings(parts)
-        lines = parts[s.get_type_id(parts) == 1]
-        paths = np.concatenate((polygons, lines))
-        if not len(paths):
-            return
-        coords = s.get_coordinates(paths)
-        coords[:, 1] *= -1
-        coords = np.rint((coords / 40075016.68557849 + 0.5) * 2**28).astype("<i4")
-        counts = s.get_num_coordinates(paths).astype("<i4")
-        vectors.append(
-            [
-                kind,
-                len(paths),
-                base64.b64encode(counts.tobytes() + coords.tobytes()).decode(),
-            ]
-        )
+        encode_paths(vectors, kind, geometries)
 
     layer = np.zeros((size, size), "B")
     for code in (10, 8):

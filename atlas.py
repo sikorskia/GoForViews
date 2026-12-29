@@ -195,7 +195,11 @@ def read_layer(path):
 
 def layer(id):
     if id == "merged":
-        paths = [prepare(r["id"]) for r in merged.members()]
+        members = merged.members()
+        paths = [prepare(r["id"]) for r in members]
+        province = merged.province_index(members)
+        if province:
+            paths.extend(c.ROOT / b["name"] for b in province["blocks"] if b["samples"])
         if not paths:
             raise HTTPException(404)
         return read_layer(merged.build(paths))
@@ -212,6 +216,16 @@ def overview():
             key = c.digest(a["geometry"])
             if key not in areas or a.get("radius", 0) > areas[key].get("radius", 0):
                 areas[key] = a
+    province = merged.province_index(members)
+    if province:
+        areas["malopolska"] = province["area"]
+        names = c.ROOT / "malopolska-names.json"
+        if names.exists():
+            config["towns"] = [
+                [lat, lon, name]
+                for lat, lon, name, kind in json.loads(names.read_bytes())
+                if kind in ("town", "city")
+            ]
     config["areas"] = list(areas.values())
     return dict(
         id="merged",

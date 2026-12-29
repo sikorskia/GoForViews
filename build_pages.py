@@ -26,7 +26,11 @@ def export_data(dest):
         raise ValueError("Brak wyników dla wybranych filtrów.")
     config = atlas.overview()["config"]
     # Allowlist the public fields. No local paths, job IDs or source files.
-    config = {k: config[k] for k in ("areas", "step", "range_km", "directions")}
+    config = {
+        k: config[k]
+        for k in ("areas", "step", "range_km", "directions", "towns")
+        if k in config
+    }
     info = dict(
         id="merged",
         config=config,

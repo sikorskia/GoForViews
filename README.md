@@ -1,6 +1,6 @@
-# VistaWays
+# GoForViews
 
-Interaktywna mapa widokowych dróg i szlaków dla biegaczy, rowerzystów i pieszych. Kolor pokazuje, jak zmienia się widok wzdłuż drogi. Obecna mapa obejmuje część Małopolski i Podkarpacia. Kolejne obszary można dodawać na podstawie współrzędnych. Poza Polską dostępność modeli wysokości i znaczenie klas dróg mogą się różnić.
+Interaktywna mapa widokowych dróg i szlaków dla biegaczy, rowerzystów i pieszych. Kolor pokazuje, jak zmienia się widok wzdłuż drogi. Obecna mapa obejmuje całe województwo małopolskie i część Podkarpacia. Kolejne obszary można dodawać na podstawie współrzędnych. Poza Polską dostępność modeli wysokości i znaczenie klas dróg mogą się różnić.
 
 **Szybki podgląd gotowej mapy** wymaga tylko Pythona. W katalogu projektu uruchom poniższe polecenie i otwórz [mapę w przeglądarce](http://127.0.0.1:8080/).
 
@@ -9,6 +9,17 @@ python -m http.server 8080 --bind 127.0.0.1 --directory pages
 ```
 
 Gałąź `main` zawiera kod, testy i katalog `pages/` z gotową mapą. Gałąź `gh-pages` zawiera samą stronę. Lokalne dane źródłowe, środowisko Pythona i archiwa ZIP pozostają poza Git.
+
+## Uzupełnienie województwa małopolskiego
+
+Granica pochodzi z [Państwowego Rejestru Granic GUGiK](https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries?service=WFS&version=1.0.0&request=GetFeature&typeName=ms:A01_Granice_wojewodztw&bbox=19.92,50.04,19.96,50.07,EPSG:4326) (TERYT 12, EPSG:2180). Sieć i przeszkody pochodzą z [OpenStreetMap](https://www.openstreetmap.org/copyright) przez Overpass i [Geofabrik](https://download.geofabrik.de/europe/poland.html). Model wysokości to NASA SRTMGL1 z [repozytorium ESA](https://step.esa.int/auxdata/dem/SRTMGL1/).
+
+Dodatkowe bloki atlasu powstają na komputerze z dotychczasowymi analizami SRTM i lokalnymi danymi w `.scenic-web/import/`. To rozszerzenie wspólnej mapy. Pojedyncze bloki nie pojawiają się w historii jako osobne analizy HTML. Do oglądania strony z katalogu `pages` wystarczą pliki z repozytorium.
+
+- `malopolska.py` odejmuje zapisane obszary pełnej sieci od wielokąta z `malopolska.gml` i sprawdza braki. Siatka ma 10 × 10 km. Bufor obejmuje także sąsiednie województwa i Słowację.
+- `import_region.py` czyta wycinki Geofabrik z 28.12.2026 w formacie `nazwa-261228.osm.pbf` z granicami `nazwa.poly` dla malopolskie, slaskie, swietokrzyskie, podkarpackie i slovakia. Łączy części komórek granicznych według identyfikatorów OSM. Model wysokości i dane z wcześniejszych pobrań pozostają w katalogu źródeł.
+- `region_atlas.py` przelicza brakujące fragmenty. Po przerwaniu można go uruchomić ponownie. Zapisuje osobno pełne składowe widoczności i dane do wyświetlania. Indeks całego województwa powstaje po sprawdzeniu ciągłości pokrycia. `province_map.py labels` odczytuje miejscowości z wycinka Małopolski, a `province_map.py` tworzy lokalny podkład awaryjny.
+- Po zakończeniu uruchom `Generuj-Pages.cmd`. Eksport nadal stosuje opisane poniżej ograniczenia. Pełną sieć dostępną w lokalnym podglądzie pokazuje przycisk **Cała sieć**.
 
 ## Eksport do GitHub Pages
 
@@ -19,7 +30,7 @@ Po wygenerowaniu kolejnej wersji zapisz zmiany na `main` i odśwież lokalną ga
 ```powershell
 git add -- pages
 git diff --cached --stat
-git commit -m "Aktualizacja mapy VistaWays"
+git commit -m "Aktualizacja mapy GoForViews"
 git subtree split --prefix=pages -b gh-pages
 ```
 

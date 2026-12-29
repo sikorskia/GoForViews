@@ -125,7 +125,11 @@ def combined_background(files):
 def local(id):
     if id == "merged":
         files = []
-        for item in sorted(merged.members(), key=lambda r: -r["km"]):
+        members = merged.members()
+        path = c.ROOT / "malopolska.background.json"
+        if path.exists() and merged.province_index(members):
+            files.append(("malopolska", path, path.stat().st_mtime_ns))
+        for item in sorted(members, key=lambda r: -r["km"]):
             if item["background"]:
                 path = c.ROOT / (item["id"] + ".background.json")
                 key = c.digest([a["geometry"] for a in item["config"]["areas"]])

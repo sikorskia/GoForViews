@@ -93,8 +93,9 @@ def build(paths):
             arrays.append(a)
         data = np.concatenate(arrays)
         intervals = np.concatenate(spans)
-        del arrays, spans
+        del arrays, spans, ids, table, versions, indices
         unique = union_indices(data[:, 10] >> 3, intervals, data)
+        del intervals
         with NamedTemporaryFile(dir=c.ROOT, delete=False) as out:
             np.savez(
                 out,
@@ -104,3 +105,14 @@ def build(paths):
             )
         os.replace(out.name, dest)
         return dest
+
+
+def province_index(members):
+    """Only attach a complete province to the profile it was built against."""
+    path = c.ROOT / "malopolska-index.json"
+    if not path.is_file():
+        return None
+    index = json.loads(path.read_bytes())
+    if not set(index["base"]).issubset({r["id"] for r in members}):
+        return None
+    return index

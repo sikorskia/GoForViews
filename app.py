@@ -435,7 +435,7 @@ def export(id: str, format: Literal["html", "gpx"] = "html"):
         root = ET.Element(
             "gpx",
             version="1.1",
-            creator="VistaWays",
+            creator="GoForViews",
             xmlns="http://www.topografix.com/GPX/1/1",
         )
         ET.SubElement(
@@ -575,5 +575,5 @@ if __name__ == "__main__":
             raise SystemExit(
                 f"Port 8765 niedostępny. Sprawdź http://127.0.0.1:8765. {exc}"
             )
-        print("VistaWays http://127.0.0.1:8765  •  Ctrl+C kończy pracę", flush=True)
+        print("GoForViews http://127.0.0.1:8765  •  Ctrl+C kończy pracę", flush=True)
         uvicorn.Server(uvicorn.Config(app, access_log=False)).run(sockets=[listener])
