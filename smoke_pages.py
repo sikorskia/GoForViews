@@ -87,6 +87,30 @@ def check():
             page.evaluate("()=>{map.setView([49.70618,20.42168],15,{animate:false})}")
             wait()
             assert page.evaluate("record.data.length>0")
+            # Reuse the bitmap on a short pan, preserving exact screen hits.
+            page.evaluate("""() => {
+                window.previousScreen=record.screen;
+                map.panBy([64,16],{animate:false});
+            }""")
+            wait()
+            assert page.evaluate("""() => {
+                if (record.screen!==previousScreen) return false;
+                const f=record.screen;
+                for(let j=0;j<f.length;j+=4){
+                    const x=f[j]-64,y=f[j+1]-16;
+                    if(!(x>50 && x<700 && y>50 && y<600)) continue;
+                    const id=record.data[j/4*7+6];
+                    const [lon,lat]=record.detail(id)[0];
+                    const pt=map.latLngToContainerPoint([lat,lon]);
+                    let hit=false;
+                    atlasHit((other,u,v)=>{if(id===other && Math.hypot(u-pt.x,v-pt.y)<1)hit=true},x,y);
+                    return hit;
+                }
+                return false;
+            }""")
+            page.evaluate("()=>{map.panBy([190,0],{animate:false})}")
+            wait()
+            assert page.evaluate("record.screen!==previousScreen")
             page.check("#top")
             page.locator("#ranking button").first.wait_for()
             page.fill("#low", "100")

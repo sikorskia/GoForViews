@@ -298,6 +298,7 @@ async function startAtlas() {
     $("jump").onchange();
   };
   map.on("movestart", cancelViewport);
+  if (pages) map.on("moveend resize", positionPagesCanvas);
   map.on("moveend resize", atlasUpdate);
   overlay.style.transformOrigin = "0 0";
   map.on("zoomanim", (e) => {
@@ -308,7 +309,7 @@ async function startAtlas() {
   });
   map.on("zoomend", () => {
     zooming = false;
-    queuePaint();
+    if (!pages) queuePaint();
   });
   const region = window.preview.id;
   let initial = overviewRegion;
@@ -321,7 +322,19 @@ async function startAtlas() {
 let canvasCorner,
   canvasZoom,
   zooming = false;
-const viewPadding = () => (map.getZoom() >= 11 ? 160 : 0);
+const viewPadding = () => (pages || map.getZoom() >= 11 ? 160 : 0);
+
+// Leaflet can move the previous image while updated statistics are pending.
+function positionPagesCanvas() {
+  if (!canvasCorner || zooming) return;
+  const origin = map.latLngToLayerPoint(canvasCorner);
+  L.DomUtil.setTransform(
+    overlay,
+    origin,
+    map.getZoomScale(map.getZoom(), canvasZoom),
+  );
+}
+
 function cancelViewport() {
   ++requestId;
   clearTimeout(viewTimer);
@@ -334,7 +347,10 @@ function atlasUpdate() {
   controller = new AbortController();
   $("loadingView").hidden = false;
   $("loadingView").textContent = "Wczytywanie odcinków…";
-  viewTimer = setTimeout(() => fetchViewport(token, controller.signal), 65);
+  viewTimer = setTimeout(
+    () => fetchViewport(token, controller.signal),
+    pages ? 25 : 65,
+  );
 }
 async function fetchViewport(token, signal, attempt = 0) {
   const b = map.getBounds();
@@ -359,13 +375,13 @@ async function fetchViewport(token, signal, attempt = 0) {
   });
   let retryable = true;
   try {
-    let m, next;
+    let m, next, reuse;
     if (pages) {
-      ({ meta: m, record: next } = await pagesViewport(
-        overviewRegion,
-        query,
-        signal,
-      ));
+      ({
+        meta: m,
+        record: next,
+        reuse,
+      } = await pagesViewport(overviewRegion, query, signal));
     } else {
       const res = await fetch("/atlas/" + currentRegion.id + "/view?" + query, {
         signal,
@@ -434,7 +450,7 @@ async function fetchViewport(token, signal, attempt = 0) {
         () => map.setView(point, 16),
       );
     }
-    queuePaint();
+    if (!reuse) queuePaint();
   } catch (e) {
     if (signal.aborted || token !== requestId) return;
     const status = $("loadingView");
@@ -456,6 +472,23 @@ async function fetchViewport(token, signal, attempt = 0) {
   if (token === requestId) $("loadingView").hidden = true;
 }
 
+// At small scales interpolate Mercator Y every 0.001 degree. Even at 85°
+// latitude the interpolation error stays below 0.001 pixel through zoom 12.
+let mercatorTable;
+function overviewY(lat) {
+  if (!mercatorTable) {
+    mercatorTable = new Float64Array(172001);
+    for (let i = 0; i < mercatorTable.length; i++)
+      mercatorTable[i] =
+        0.5 -
+        Math.asinh(Math.tan(((i - 86000) * Math.PI) / 180000)) / (2 * Math.PI);
+  }
+  const pos = lat / 10000 + 86000,
+    i = Math.floor(pos);
+  return (
+    mercatorTable[i] + (mercatorTable[i + 1] - mercatorTable[i]) * (pos - i)
+  );
+}
 function atlasPaint() {
   if (zooming) return;
   const pad = viewPadding();
@@ -481,7 +514,9 @@ function atlasPaint() {
       dots = $("dots").checked;
     const paths = [0, 1, 2].map(() => colors.map(() => new Path2D()));
     const flat = (record.screen = new Float32Array((a.length / 7) * 4));
+    const overview = pages && canvasZoom <= 12 && a.length > 7 * 20000;
     function sy(lat) {
+      if (overview) return overviewY(lat) * size - offset.y;
       return (
         (0.5 - Math.asinh(Math.tan((lat * Math.PI) / 18e8)) / (2 * Math.PI)) *
           size -
@@ -489,6 +524,25 @@ function atlasPaint() {
       );
     }
     const radius = Math.max(1, width * 0.75);
+    // Keep the best sample per device pixel and road style for subpixel
+    // spans. Retain every original coordinate for clicks and statistics.
+    const stride = Math.ceil(w * dpr),
+      cells = stride * Math.ceil(h * dpr);
+    const pixels =
+      overview && cells < 5000000 ? new Uint32Array(cells * 3) : null;
+    const occupiedPixels = pixels ? new Uint32Array(a.length / 7) : null;
+    let occupiedCount = 0;
+    function draw(i, x, y, X, Y) {
+      const p =
+        paths[a[i + 5]][Math.min(60, Math.round((f[i + 4] * 60) / cap))];
+      if (dots) {
+        p.moveTo(x + radius, y);
+        p.arc(x, y, radius, 0, Math.PI * 2);
+      } else {
+        p.moveTo(x, y);
+        p.lineTo(X, Y);
+      }
+    }
     for (let i = 0, j = 0; i < a.length; i += 7, j += 4) {
       let x = (a[i] / 36e8 + 0.5) * size - offset.x,
         y = sy(a[i + 1]),
@@ -503,21 +557,37 @@ function atlasPaint() {
         flat[j] = NaN;
         continue;
       }
-      const p =
-        paths[a[i + 5]][Math.min(60, Math.round((f[i + 4] * 60) / cap))];
       if (dots) {
         x = X = (x + X) / 2;
         y = Y = (y + Y) / 2;
-        p.moveTo(x + radius, y);
-        p.arc(x, y, radius, 0, Math.PI * 2);
-      } else {
-        p.moveTo(x, y);
-        p.lineTo(X, Y);
       }
       flat[j] = x - pad;
       flat[j + 1] = y - pad;
       flat[j + 2] = X - pad;
       flat[j + 3] = Y - pad;
+      if (pixels && Math.abs(X - x) * dpr < 1 && Math.abs(Y - y) * dpr < 1) {
+        const u = Math.floor(((x + X) * dpr) / 2),
+          v = Math.floor(((y + Y) * dpr) / 2);
+        if (u >= 0 && u < stride && v >= 0 && v < Math.ceil(h * dpr)) {
+          const key = (v * stride + u) * 3 + a[i + 5];
+          const prev = pixels[key];
+          if (!prev) occupiedPixels[occupiedCount++] = key;
+          if (!prev || f[prev + 3] < f[i + 4]) pixels[key] = i + 1;
+          continue;
+        }
+      }
+      draw(i, x, y, X, Y);
+    }
+    for (let k = 0; k < occupiedCount; k++) {
+      const i = pixels[occupiedPixels[k]] - 1,
+        j = (i / 7) * 4;
+      draw(
+        i,
+        flat[j] + pad,
+        flat[j + 1] + pad,
+        flat[j + 2] + pad,
+        flat[j + 3] + pad,
+      );
     }
     ctx.lineCap = "round";
     ctx.globalAlpha = +$("opacity").value / 100;
@@ -558,12 +628,35 @@ function atlasPaint() {
     }
   }
 }
-function atlasHit(consider) {
+function atlasHit(consider, x, y) {
   if (!$("showData").checked || !record?.screen || !+$("opacity").value) return;
   const a = record.screen;
-  for (let i = 0, j = 0; i < a.length; i += 4, j += 7)
-    if (Number.isFinite(a[i]))
-      consider(record.data[j + 6], a[i], a[i + 1], a[i + 2], a[i + 3]);
+  const scale = pages ? map.getZoomScale(map.getZoom(), canvasZoom) : 1;
+  const corner = pages
+    ? map.latLngToContainerPoint(canvasCorner)
+    : L.point(0, 0);
+  const dx = pages ? corner.x + viewPadding() * scale : 0,
+    dy = pages ? corner.y + viewPadding() * scale : 0;
+  const u = (x - dx) / scale,
+    v = (y - dy) / scale,
+    r = 10 / scale;
+  for (let i = 0, j = 0; i < a.length; i += 4, j += 7) {
+    if (
+      !Number.isFinite(a[i]) ||
+      Math.max(a[i], a[i + 2]) < u - r ||
+      Math.min(a[i], a[i + 2]) > u + r ||
+      Math.max(a[i + 1], a[i + 3]) < v - r ||
+      Math.min(a[i + 1], a[i + 3]) > v + r
+    )
+      continue;
+    consider(
+      record.data[j + 6],
+      a[i] * scale + dx,
+      a[i + 1] * scale + dy,
+      a[i + 2] * scale + dx,
+      a[i + 3] * scale + dy,
+    );
+  }
 }
 async function atlasDetail(id) {
   if (pages) return record.detail(id);
