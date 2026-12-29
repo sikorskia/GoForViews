@@ -142,7 +142,7 @@ if (standalone) {
   window.offline = packed.ids;
   standalone.data = null;
   $("scope").textContent = label;
-  document.title = label + " · VistaWays";
+  document.title = label + " · GoForViews";
   if (background) useBackground(background);
 }
 function useBackground(background) {
