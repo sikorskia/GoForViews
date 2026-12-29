@@ -1186,6 +1186,7 @@ function queuePaint() {
 }
 if (!window.preview) tiles.on("load tileerror", queuePaint);
 map.on("moveend resize", () => {
+  if (window.preview?.pages) return;
   const f = cachedFrame;
   if (
     packed &&
@@ -1354,7 +1355,7 @@ map.on("click contextmenu", async (ev) => {
     });
     if (found !== undefined) found = packed.row(found);
   } else if (window.preview) {
-    atlasHit(consider);
+    atlasHit(consider, x, y);
     if (found !== undefined) found = await atlasDetail(found);
   } else for (const hit of hits) consider(...hit);
   const point = locationPoint(target, found?.[4].name || found?.[4].ref);
