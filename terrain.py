@@ -39,7 +39,7 @@ def validate(z, x, y):
         raise HTTPException(422)
 
 
-def relief(z: int, x: int, y: int):
+def slope_tile(z: int, x: int, y: int):
     validate(z, x, y)
     scale = 256 * 2**z
     u = np.arange(-3, 259) + 0.5
@@ -71,6 +71,11 @@ def relief(z: int, x: int, y: int):
     m = 40075016.69 * np.cos(np.radians(lat[131])) / scale
     dy, dx = np.gradient(h, m)
     shade = (dx + dy) * 0.65
+    return h, ok, m, dx, dy, shade
+
+
+def relief(z: int, x: int, y: int):
+    h, ok, m, dx, dy, shade = slope_tile(z, x, y)
     pixels = np.empty((262, 262, 4), dtype="uint8")
     pixels[:, :, :3] = np.where((shade > 0)[:, :, None], [255, 253, 231], [40, 56, 60])
     pixels[:, :, 3] = np.minimum(102, np.abs(shade) * 230)

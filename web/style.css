@@ -8,6 +8,7 @@ body {
   font: 14px/1.45 system-ui;
 }
 #map {
+  cursor: crosshair;
   position: fixed;
   inset: 0 0 0 360px;
   background-color: #e4eae3;
@@ -192,9 +193,6 @@ progress {
 }
 #jobs {
   font-size: 12px;
-}
-#map.drawing {
-  cursor: crosshair;
 }
 @media (max-width: 720px) {
   #map {

@@ -59,6 +59,10 @@ def check():
 
         try:
             wait()
+            assert (
+                page.locator("#map").evaluate("el=>getComputedStyle(el).cursor")
+                == "crosshair"
+            )
             initial = page.evaluate("record.data.length")
             assert page.evaluate(
                 "![...pagesCache.keys()].some(k=>k.includes('track')||k.includes('walk'))"
@@ -147,17 +151,81 @@ def check_lite():
         try:
             page.goto(file.as_uri())
             page.wait_for_selector(".place span")
+            assert (
+                page.locator(".demo a").get_attribute("href")
+                == "https://github.com/sikorskia/GoForViews"
+            )
+            assert page.locator(".demo").bounding_box()["y"] == 0
+            page.wait_for_function(
+                "document.querySelector('.leaflet-relief-pane img')?.naturalWidth===256"
+            )
+            page.uncheck("#tourist")
+            assert not page.locator(".leaflet-relief-pane img").count()
+            page.check("#tourist")
+            page.wait_for_selector(".leaflet-relief-pane img")
+            page.click("aside summary")
+            assert page.is_visible(".guide")
+            assert page.locator(".guide li b").count() == 6
+            assert page.evaluate(
+                "document.querySelector('#method').textContent.includes(data.analysis.range_km+' km')"
+            )
+            page.click("aside summary")
+            assert not page.is_visible(".guide")
             page.wait_for_function(
                 "document.querySelector('img.leaflet-tile')?.naturalWidth===512"
             )
             page.select_option("#jump", index=1)
-            page.wait_for_function("map.getZoom()===12")
+            page.wait_for_function("map.getZoom()===13")
             page.evaluate("()=>{map.panBy([200,0],{animate:false})}")
             page.wait_for_function(
                 "document.querySelector('.leaflet-tile-container:last-child img')?.naturalWidth===512"
             )
+            page.wait_for_selector('img.leaflet-tile[src^="data:image/webp"]')
+            for button in ("left", "right"):
+                page.mouse.click(640, 430, button=button)
+                coords = page.locator(".point input").input_value()
+                lat, lon = coords.split(", ")
+                assert (
+                    page.evaluate(
+                        "new URL(document.querySelector('.street').href).searchParams.get('viewpoint')"
+                    )
+                    == lat + "," + lon
+                )
+                if button == "left":
+                    page.click(".leaflet-popup-close-button")
+                else:
+                    page.click(".addStop")
+                page.wait_for_selector(".point", state="detached")
+            assert (
+                page.locator("#map").evaluate("el=>getComputedStyle(el).cursor")
+                == "crosshair"
+            )
+            assert page.locator("#stops li").count() == 1
+            assert not page.is_visible("#openPlan")
+            for x in (710, 800):
+                page.mouse.click(x, 450)
+            assert page.locator(".pin").count() == 3
+            page.select_option("#profile", "bike_road")
+            page.click("#loop")
+
+            def params():
+                return page.evaluate(
+                    "Object.fromEntries(new URL(document.querySelector('#openPlan').href).searchParams)"
+                )
+
+            route = params()
+            assert route["start"] == route["end"] == lon + "," + lat
+            assert route["routeType"] == "bike_road"
+            via = route["waypoints"].split(";")
+            assert len(via) == 2 and via[0] != via[1]
+            page.click('[aria-label="Przesuń punkt 3 wcześniej"]')
+            assert params()["waypoints"] == ";".join(reversed(via))
+            page.click('[aria-label="Usuń punkt 2"]')
+            assert params()["waypoints"] == via[0]
+            page.click("#finish")
+            assert page.locator(".pin").count() == 3
             page.click("#restore")
-            page.wait_for_function("map.getZoom()<12")
+            page.wait_for_function("map.getZoom()<13")
             assert not errors, errors
             assert requests == [file.as_uri()], requests
         finally:

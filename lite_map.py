@@ -6,13 +6,24 @@ import io
 import json
 
 import numpy as np
+import osmium
 from PIL import Image, ImageDraw
 
+import catalog
+import merged
 import terrain
 
-ZOOM = 12
+ZOOM = 13
 TILE = 512
-COLORS = {"forest": 1, "water": 2, "stream": 3, "river": 3, "street": 4, "main": 5}
+COLORS = {
+    "forest": 1,
+    "water": 2,
+    "stream": 3,
+    "river": 3,
+    "street": 4,
+    "main": 5,
+    "path": 6,
+}
 BASE = [
     (248, 246, 236),
     (208, 228, 196),
@@ -20,6 +31,7 @@ BASE = [
     (155, 204, 222),
     (216, 211, 198),
     (221, 185, 139),
+    (179, 159, 134),
 ]
 
 
@@ -71,6 +83,65 @@ def background(layers, origin, size):
     return np.asarray(im)
 
 
+def peaks(limits, labels):
+    (south, west), (north, east) = limits
+    names = {
+        (round(lat, 3), round(lon, 3)): [lat, lon, name, "peak"]
+        for lat, lon, name, kind in labels
+        if kind == "peak"
+    }
+    for path in sorted((catalog.ROOT / "import").glob("*.osm.pbf")):
+        nodes = osmium.FileProcessor(str(path), osmium.osm.NODE).with_filter(
+            osmium.filter.TagFilter(("natural", "peak"))
+        )
+        for node in nodes:
+            if not (south <= node.lat <= north and west <= node.lon <= east):
+                continue
+            name = node.tags.get("name:pl") or node.tags.get("name")
+            if not name:
+                continue
+            ele = node.tags.get("ele", "")
+            if ele.replace(".", "", 1).isdigit():
+                name += f" · {float(ele):.0f} m"
+            names[round(node.lat, 3), round(node.lon, 3)] = [
+                node.lat,
+                node.lon,
+                name,
+                "peak",
+            ]
+    return list(names.values())
+
+
+def topo(out, origin, size):
+    for z in range(10, 13):
+        stride = 256 << (ZOOM - z)
+        start = origin // stride
+        end = (origin + size - 1) // stride
+        for ty in range(start[1], end[1] + 1):
+            for tx in range(start[0], end[0] + 1):
+                h, ok, m, dx, dy, shade = terrain.slope_tile(z, tx, ty)
+                if not ok.any():
+                    continue
+                value = np.clip(236 + shade * 260, 128, 255)
+                if z == 12:
+                    # Half-pixel antialiasing around each 100 m contour.
+                    dist = np.abs((h + 50) % 100 - 50) / np.maximum(
+                        0.001, m * np.hypot(dx, dy)
+                    )
+                    value -= np.clip(1 - dist, 0, 1) * 73
+                value[~ok] = 255
+                buf = io.BytesIO()
+                Image.fromarray(value[3:-3, 3:-3].astype("u1")).save(
+                    buf, "WEBP", quality=52, method=2
+                )
+                out.write(
+                    f'<script type="application/octet-stream" id="r{z}-{tx}-{ty}">'
+                    + base64.b64encode(buf.getvalue()).decode()
+                    + "</script>\n"
+                )
+        print(f"Rzeźba terenu {z} · {out.tell() / 1e6:.2f} MB", flush=True)
+
+
 def tiles(dest, out):
     info = json.loads((dest / "overview.json").read_bytes())
     limits, points, scores = roads(dest, info)
@@ -113,8 +184,11 @@ def tiles(dest, out):
                     + base64.b64encode(buf.getvalue()).decode()
                     + "</script>\n"
                 )
-        print(f"Powiększenie {z} · zapisano {out.tell()/1e6:.2f} MB", flush=True)
+        print(f"Powiększenie {z} · zapisano {out.tell() / 1e6:.2f} MB", flush=True)
         if z > 8:
+            if z == 13:
+                bg = bg.copy()
+                bg[bg == 6] = 0
             if z == 12:
                 bg = bg.copy()
                 bg[bg == 4] = 0
@@ -123,8 +197,14 @@ def tiles(dest, out):
                 np.maximum(bg[::2, ::2], bg[1::2, ::2]),
                 np.maximum(bg[::2, 1::2], bg[1::2, 1::2]),
             )
+    topo(out, origin, size)
+    summits = peaks(limits, labels)
+    weights = merged.members()[0]["config"]["weights"]
     return {
+        "analysis": {k: info["config"][k] for k in ("step", "directions", "range_km")},
+        "weights": [round(100 * w / sum(weights), 1) for w in weights],
         "bounds": limits,
-        "labels": [a for a in labels if a[3] in ("city", "town", "village")],
+        "nativeZoom": ZOOM,
+        "labels": [a for a in labels if a[3] in ("city", "town", "village")] + summits,
         "towns": info["config"].get("towns", []),
     }

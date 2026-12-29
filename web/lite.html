@@ -6,13 +6,32 @@
   <link rel="stylesheet" href="leaflet/leaflet.css" />
   <style>
     body {
+      --notice-height: 36px;
+
       margin: 0;
       color: #163d34;
       font: 14px system-ui;
     }
+    .demo {
+      height: var(--notice-height);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #11493e;
+      color: white;
+      font-size: clamp(12px, 3.4vw, 14px);
+    }
+    .demo b {
+      color: #ffda84;
+    }
+    .demo a {
+      color: white;
+      text-underline-offset: 3px;
+    }
     #map {
       position: absolute;
-      inset: 0;
+      inset: var(--notice-height) 0 0;
       background: #f8f6ec;
     }
     header,
@@ -26,7 +45,7 @@
       box-shadow: 0 2px 14px #15392826;
     }
     header {
-      top: 14px;
+      top: calc(var(--notice-height) + 14px);
       display: flex;
       align-items: center;
       gap: 10px;
@@ -58,6 +77,58 @@
     aside {
       bottom: 24px;
       font-size: 12px;
+    }
+    details {
+      margin-bottom: 10px;
+      border-bottom: 1px solid #dfe7df;
+      padding-bottom: 8px;
+    }
+    summary {
+      font-size: 14px;
+      font-weight: 650;
+      color: #15604e;
+      cursor: pointer;
+      padding: 3px 0;
+    }
+    .guide {
+      width: min(320px, calc(100vw - 64px));
+      max-height: min(54dvh, calc(100dvh - 300px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      font-size: 13px;
+      line-height: 1.45;
+      scrollbar-width: thin;
+    }
+    .guide p {
+      margin: 9px 0;
+    }
+    .guide ul {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0;
+    }
+    .guide li {
+      display: flex;
+      gap: 8px;
+      padding: 3px 0;
+    }
+    .guide li b {
+      min-width: 42px;
+      text-align: right;
+      color: #17604e;
+    }
+    .guide small {
+      display: block;
+      color: #50645c;
+      font-size: 12px;
+    }
+    @media (max-height: 420px) {
+      aside:has(details[open]) {
+        z-index: 600;
+      }
+      .guide {
+        max-height: calc(100dvh - 200px);
+      }
     }
     aside div {
       border-radius: 5px;
@@ -104,27 +175,266 @@
         max-width: 36vw;
       }
       aside {
+        bottom: 42px;
         padding: 7px 10px;
       }
     }
+
+    #cursor {
+      display: block;
+      clear: both;
+      padding-top: 7px;
+      color: #45645b;
+      font-variant-numeric: tabular-nums;
+    }
+    .point {
+      display: grid;
+      gap: 8px;
+      font: 14px system-ui;
+      color: #163d34;
+    }
+    .point input {
+      font: 14px system-ui;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+      width: 100%;
+      border: 0;
+      padding: 0;
+    }
+    .point a {
+      color: #11624e;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 5px 0;
+    }
+    .point a:hover {
+      text-decoration: underline;
+    }
+    .point button {
+      font-size: 13px;
+    }
+
+    #map.leaflet-container {
+      cursor: crosshair;
+    }
+    #plan[aria-pressed="false"],
+    #planner button {
+      background: #f1f6f2;
+      color: #17604e;
+    }
+    #planner {
+      position: absolute;
+      z-index: 550;
+      top: calc(100% + 6px);
+      left: 0;
+      width: min(302px, calc(100vw - 56px));
+      background: white;
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 14px #15392826;
+      max-height: 52dvh;
+      overflow: auto;
+      font-size: 13px;
+    }
+    #planner p {
+      margin: 4px 0 8px;
+      line-height: 1.4;
+    }
+    #planner ol {
+      padding: 0;
+      margin: 6px 0;
+      max-height: 22dvh;
+      overflow: auto;
+    }
+    #planner li {
+      display: flex;
+      gap: 4px;
+      margin: 3px 0;
+    }
+    #planner button {
+      padding: 5px 8px;
+    }
+    #planner li button:first-child {
+      flex: 1;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    #planner button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    #planner select {
+      max-width: 100%;
+      width: 100%;
+    }
+    #planner a {
+      display: block;
+      text-align: center;
+      padding: 8px;
+      background: #17604e;
+      border-radius: 7px;
+      text-decoration: none;
+      color: white;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+    #planner a:not([href]) {
+      display: none;
+    }
+    .pin {
+      background: #174f43;
+      border: 2px solid white;
+      box-shadow: 0 1px 5px #0005;
+      color: white;
+      font: bold 13px/24px system-ui;
+      border-radius: 50%;
+      text-align: center;
+      box-sizing: border-box;
+    }
+    @media (max-width: 560px) {
+      #plan {
+        font-size: 12px;
+        padding: 6px;
+      }
+      header {
+        font-size: 12px;
+      }
+      #jump {
+        max-width: 30vw;
+      }
+    }
+    @media (max-width: 375px) {
+      header strong {
+        width: auto;
+      }
+      #plan {
+        order: -1;
+      }
+    }
+    .peak {
+      color: #75472d;
+      font: 600 12px system-ui;
+    }
+    .terrain-switch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      margin: 0 0 8px;
+      accent-color: #17604e;
+      font-weight: 600;
+    }
+    .terrain-switch input {
+      margin: 0;
+    }
+    .leaflet-relief-pane {
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 250;
+    }
+    .leaflet-map-pane {
+      isolation: isolate;
+    }
   </style>
   <body>
+    <div class="demo">
+      <b>Wersja demo</b>
+      <a
+        href="https://github.com/sikorskia/GoForViews"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Pełna wersja na GitHubie ↗</a
+      >
+    </div>
     <div id="map"></div>
     <header>
       <strong>GoForViews</strong
       ><select id="jump" aria-label="Przejdź do miejscowości">
         <option value="">Miejscowość…</option></select
       ><button id="restore">Całość</button>
+      <button id="plan" aria-pressed="false" aria-controls="planner">
+        Trasa · 0
+      </button>
+      <section id="planner" hidden>
+        <p id="hint"></p>
+        <select id="profile" aria-label="Rodzaj trasy">
+          <option value="foot_fast">Bieg · szybka trasa piesza</option>
+          <option value="foot_hiking">Pieszo · turystycznie</option>
+          <option value="bike_road">Rower szosowy</option>
+          <option value="bike_mountain">Rower górski</option>
+        </select>
+        <ol id="stops"></ol>
+        <button id="loop">Wróć do startu</button>
+        <button id="finish">Zwiń</button>
+        <a id="openPlan" target="_blank" rel="noopener noreferrer"
+          >Otwórz trasę w Mapy.com ↗</a
+        >
+      </section>
     </header>
     <aside>
+      <label class="terrain-switch"
+        ><input type="checkbox" id="tourist" checked />Mapa turystyczna</label
+      >
+      <details>
+        <summary>Jak liczymy widokowość?</summary>
+        <section class="guide" tabindex="0" aria-label="Objaśnienie punktacji">
+          <p>
+            <b>Im cieplejszy kolor, tym rozleglejszy widok przewiduje model.</b>
+            Każdy krótki odcinek ma własną ocenę. Na tej samej drodze widok może
+            się zmienić tuż za zakrętem.
+          </p>
+          <p id="method"></p>
+          <p>
+            Wynik w skali <b>0–100 pkt</b> to średnia ocen ze wszystkich
+            kierunków. Dlatego otwarty grzbiet może wypaść lepiej niż miejsce z
+            jednym dalekim prześwitem.
+          </p>
+          <b>Co wpływa na ocenę?</b>
+          <ul>
+            <li><b></b>Widok sięgający kolejnych progów odległości</li>
+            <li><b></b>Wyniesienie ponad okoliczny teren</li>
+            <li><b></b>Głębokość widocznych obniżeń terenu</li>
+            <li><b></b>Liczba widocznych stref odległości</li>
+            <li><b></b>Różnica wysokości w polu widzenia</li>
+            <li><b></b>Odległość do najdalszego widocznego miejsca</li>
+          </ul>
+          <p>
+            Kolorujemy wybrane drogi na otwartym terenie od <b>15 pkt</b>. Od
+            <b>35 pkt</b> kolor pozostaje czerwony. Przy oddaleniu w jednym
+            pikselu widać najwyższą ocenę.
+          </p>
+          <small
+            >Brak koloru może wynikać z filtrów lub braku danych. Ocena nie
+            uwzględnia pogody ani prawa przejazdu.</small
+          >
+        </section>
+      </details>
       <b>Widokowość · teren otwarty</b>
       <div></div>
       15 pkt<span class="end">35+ pkt</span>
+      <span id="cursor">Kliknij mapę, by sprawdzić punkt</span>
     </aside>
+    <template id="point">
+      <section class="point">
+        <b>Wybrany punkt</b>
+        <input readonly aria-label="Szerokość, długość geograficzna" />
+        <button type="button">Kopiuj współrzędne</button>
+        <a class="street" target="_blank" rel="noopener noreferrer"
+          >Google Street View ↗</a
+        >
+        <button class="addStop">Dodaj do trasy</button>
+      </section>
+    </template>
     <script src="leaflet/leaflet.js"></script>
     <!--DATA-->
     <script>
       const data = JSON.parse(document.getElementById("data").textContent);
+      const { step, directions, range_km } = data.analysis;
+      document.getElementById("method").textContent =
+        `Co około ${step} m sprawdzamy, co widać w ${directions} kierunkach do ${range_km} km. Uwzględniamy przeszkody takie jak wzniesienia, lasy i budynki.`;
+      document.querySelectorAll(".guide li b").forEach((label, i) => {
+        label.textContent = data.weights[i].toLocaleString("pl") + "%";
+      });
       const map = L.map("map", {
         zoomControl: false,
         minZoom: 5,
@@ -136,7 +446,7 @@
       const Raster = L.GridLayer.extend({
         createTile(c) {
           const src = document.getElementById(
-            "t" + c.z + "-" + c.x + "-" + c.y,
+            this.options.prefix + c.z + "-" + c.x + "-" + c.y,
           );
           if (!src) return document.createElement("div");
           const img = new Image();
@@ -146,21 +456,41 @@
         },
       });
       new Raster({
+        prefix: "t",
         tileSize: 512,
         minNativeZoom: 8,
-        maxNativeZoom: 12,
+        maxNativeZoom: data.nativeZoom,
         noWrap: true,
         keepBuffer: 1,
         bounds: L.latLngBounds(data.bounds).pad(0.02),
         attribution:
           "© OpenStreetMap contributors · ODbL | NASA SRTMGL1 · GUGiK",
       }).addTo(map);
+      map.createPane("relief");
+      const relief = new Raster({
+        prefix: "r",
+        pane: "relief",
+        tileSize: 256,
+        noWrap: true,
+        opacity: 0.8,
+        minNativeZoom: 10,
+        maxNativeZoom: 12,
+        keepBuffer: 1,
+        bounds: L.latLngBounds(data.bounds).pad(0.01),
+      }).addTo(map);
+      const tourist = document.getElementById("tourist");
+      tourist.onchange = () => {
+        if (tourist.checked) relief.addTo(map);
+        else relief.remove();
+        drawNames();
+      };
+      L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
       const names = L.layerGroup().addTo(map);
       const jump = document.getElementById("jump");
       const towns = new Map();
       for (const [lat, lon, name, kind] of data.labels) {
         if (
-          kind !== "village" &&
+          (kind === "city" || kind === "town") &&
           L.latLngBounds(data.bounds).contains([lat, lon])
         )
           towns.set(name, [lat, lon]);
@@ -171,9 +501,11 @@
       ))
         jump.add(new Option(name, name));
       jump.onchange = () => {
-        if (jump.value) map.setView(towns.get(jump.value), 12);
+        map.closePopup();
+        if (jump.value) map.setView(towns.get(jump.value), data.nativeZoom);
       };
       function restore() {
+        map.closePopup();
         jump.value = "";
         map.fitBounds(data.bounds, {
           paddingTopLeft: [14, 94],
@@ -181,14 +513,16 @@
         });
       }
       document.getElementById("restore").onclick = restore;
-      const classes = ["city", "town", "village"];
+      const classes = ["city", "town", "peak", "village"];
       data.labels.sort((a, b) => classes.indexOf(a[3]) - classes.indexOf(b[3]));
-      map.on("moveend", () => {
+      map.on("moveend", drawNames);
+      function drawNames() {
         names.clearLayers();
         const visible = map.getBounds().pad(0.1),
           used = [];
         for (const [lat, lon, name, kind] of data.labels) {
           if (
+            (kind === "peak" && (!tourist.checked || map.getZoom() < 12)) ||
             (kind === "village" && map.getZoom() < 11) ||
             !visible.contains([lat, lon])
           )
@@ -203,7 +537,7 @@
             continue;
           used.push({ x, y, w });
           const html = document.createElement("span");
-          html.textContent = name;
+          html.textContent = kind === "peak" ? "▲ " + name : name;
           L.marker([lat, lon], {
             icon: L.divIcon({
               html,
@@ -214,6 +548,166 @@
             keyboard: false,
           }).addTo(names);
         }
+      }
+
+      const cursor = document.getElementById("cursor");
+      function coordinateText(point) {
+        return point.lat.toFixed(6) + ", " + point.lng.toFixed(6);
+      }
+      map.on("mousemove", ({ latlng }) => {
+        cursor.textContent = coordinateText(latlng);
+      });
+      const byId = (id) => document.getElementById(id);
+      const stops = [],
+        pins = L.layerGroup().addTo(map),
+        limit = 17;
+      const planner = byId("planner"),
+        plan = byId("plan"),
+        list = byId("stops"),
+        link = byId("openPlan");
+      function planning(on) {
+        planner.hidden = !on;
+        plan.setAttribute("aria-pressed", String(on));
+        if (on) {
+          map.closePopup();
+          document.querySelector("aside details").open = false;
+        }
+      }
+      plan.onclick = () => planning(planner.hidden);
+      byId("finish").onclick = () => planning(false);
+      document.querySelector("aside details").ontoggle = (e) => {
+        if (e.target.open) planning(false);
+      };
+      function renderRoute() {
+        pins.clearLayers();
+        list.replaceChildren();
+        const n = stops.length;
+        plan.textContent = "Trasa · " + n;
+        byId("loop").disabled =
+          n < 2 || n >= limit || stops[0].equals(stops[n - 1]);
+        byId("hint").textContent =
+          n === limit
+            ? "Limit 17 punktów. Usuń punkt, by dodać kolejny."
+            : n === 0
+              ? "Kliknij mapę, by dodać start."
+              : n === 1
+                ? "Kliknij mapę, by dodać metę."
+                : "Kliknij, by dodać kolejny punkt. Ostatni punkt to meta. Przebieg po drogach wyznaczy Mapy.com.";
+        link.removeAttribute("href");
+        if (n >= 2) {
+          const coords = stops.map(
+            (p) => p.lng.toFixed(6) + "," + p.lat.toFixed(6),
+          );
+          const params = new URLSearchParams({
+            mapset: "outdoor",
+            routeType: byId("profile").value,
+            start: coords[0],
+            end: coords.at(-1),
+          });
+          if (n > 2) params.set("waypoints", coords.slice(1, -1).join(";"));
+          link.href = "https://mapy.com/fnc/v1/route?" + params;
+        }
+        stops.forEach((point, i) => {
+          const number = String(i + 1);
+          const title =
+            number +
+            ". " +
+            (i === 0 ? "Start" : i === n - 1 ? "Meta" : "Punkt") +
+            " · " +
+            coordinateText(point);
+          L.marker(point, {
+            icon: L.divIcon({
+              className: "pin",
+              html: number,
+              iconSize: [28, 28],
+            }),
+            interactive: false,
+            keyboard: false,
+          }).addTo(pins);
+          const row = document.createElement("li");
+          function action(text, label, run) {
+            const b = document.createElement("button");
+            b.textContent = text;
+            b.title = label;
+            b.setAttribute("aria-label", label);
+            b.onclick = run;
+            row.append(b);
+            return b;
+          }
+          action(title, "Pokaż " + title, () => {
+            planning(false);
+            map.setView(point, Math.max(map.getZoom(), data.nativeZoom));
+          });
+          action("↑", "Przesuń punkt " + number + " wcześniej", () => {
+            [stops[i - 1], stops[i]] = [stops[i], stops[i - 1]];
+            renderRoute();
+          }).disabled = i === 0;
+          action("×", "Usuń punkt " + number, () => {
+            stops.splice(i, 1);
+            renderRoute();
+          });
+          list.append(row);
+        });
+      }
+      function addStop(point) {
+        if (stops.length >= limit) return;
+        stops.push(point);
+        planning(true);
+        renderRoute();
+        list.scrollTop = list.scrollHeight;
+      }
+      byId("profile").onchange = renderRoute;
+      byId("loop").onclick = () => addStop(stops[0]);
+      renderRoute();
+      map.on("click contextmenu", ({ latlng, type }) => {
+        if (type === "click" && !planner.hidden) {
+          addStop(latlng);
+          return;
+        }
+        planning(false);
+        const panel = document
+          .getElementById("point")
+          .content.firstElementChild.cloneNode(true);
+        const input = panel.querySelector("input"),
+          copy = panel.querySelector("button");
+        const coords = coordinateText(latlng);
+        const [lat, lon] = coords.split(", ");
+        cursor.textContent = input.value = coords;
+        input.onclick = () => input.select();
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(coords);
+            copy.textContent = "Skopiowano";
+          } catch {
+            input.focus();
+            input.select();
+            copy.textContent = "Zaznaczono · skopiuj ręcznie";
+          }
+        };
+        panel.querySelector(".street").href =
+          "https://www.google.com/maps/@?" +
+          new URLSearchParams({
+            api: 1,
+            map_action: "pano",
+            viewpoint: lat + "," + lon,
+          });
+        const add = panel.querySelector(".addStop");
+        add.textContent =
+          stops.length === limit
+            ? "Limit 17 punktów"
+            : stops.length
+              ? "Dodaj kolejny punkt"
+              : "Dodaj start trasy";
+        add.disabled = stops.length === limit;
+        add.onclick = () => addStop(latlng);
+        L.popup({
+          minWidth: 190,
+          autoPanPaddingTopLeft: [14, 108],
+          autoPanPaddingBottomRight: [14, 26],
+        })
+          .setLatLng(latlng)
+          .setContent(panel)
+          .openOn(map);
       });
       restore();
     </script>
