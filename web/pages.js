@@ -1,11 +1,37 @@
 // Static transport for the shared Leaflet viewer. Tiles contain disjoint samples.
 const pagesCache = new Map();
+async function inflatePages(stream) {
+  return new Response(
+    stream.pipeThrough(new DecompressionStream("gzip")),
+  ).arrayBuffer();
+}
+async function bundledOverview() {
+  const overview = JSON.parse($("overview").textContent);
+  localData = JSON.parse($("baselayer").textContent);
+  $("overview").remove();
+  $("baselayer").remove();
+  for (const layer of localData.vectors) {
+    const count = layer[1];
+    const compressed = decodeBytes(layer[2]);
+    layer[2] = null;
+    const a = (layer.data = new Int32Array(
+      await inflatePages(new Blob([compressed]).stream()),
+    ));
+    for (let i = count + 2; i < a.length; i++) a[i] += a[i - 2];
+  }
+  return overview;
+}
 async function pagesTile([name, bounds, count], signal) {
   if (pagesCache.has(name)) return pagesCache.get(name);
-  const response = await fetch(name, { signal });
-  if (!response.ok) throw Error("Nie udało się odczytać kafla " + name);
-  const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
-  const buf = await new Response(stream).arrayBuffer();
+  let stream;
+  if (window.preview.bundle) {
+    stream = new Blob([decodeBytes($(name).textContent)]).stream();
+  } else {
+    const response = await fetch(name, { signal });
+    if (!response.ok) throw Error("Nie udało się odczytać kafla " + name);
+    stream = response.body;
+  }
+  const buf = await inflatePages(stream);
   const end = 4 + new DataView(buf).getUint32(0, true);
   if (buf.byteLength !== end + 44 * count)
     throw Error("Niepełny kafel " + name);

@@ -23,7 +23,9 @@ Dodatkowe bloki atlasu powstają na komputerze z dotychczasowymi analizami SRTM 
 
 ## Eksport do GitHub Pages
 
-Uruchom `Generuj-Pages.cmd` po zmianie danych. Skrypt tworzy z zapisanej wspólnej mapy katalog `pages` i paczkę `widoki-pages.zip`. Nie publikuje plików. Lokalny podgląd eksportu po uruchomieniu `Podglad.cmd` jest dostępny pod [adresem /pages/](http://127.0.0.1:8766/pages/). Jeśli eksport powstał pierwszy raz podczas pracy serwera, uruchom ponownie podgląd.
+Uruchom `Generuj-Pages.cmd` po zmianie danych. Skrypt tworzy z zapisanej wspólnej mapy katalog `pages`, paczkę `widoki-pages.zip` i samodzielny plik `GoForViews.html`. Nie publikuje plików. Lokalny podgląd eksportu po uruchomieniu `Podglad.cmd` jest dostępny pod [adresem /pages/](http://127.0.0.1:8766/pages/). Jeśli eksport powstał pierwszy raz podczas pracy serwera, uruchom ponownie podgląd.
+
+**Jeden plik do udostępnienia.** Otwórz `GoForViews.html` dwuklikiem w aktualnym Edge, Chrome lub Firefox. Możesz skopiować sam plik na inny komputer. Zawiera te same regiony i filtry co Pages oraz uproszczony podkład wektorowy z lokalnie zapisanych danych OSM, w zakresie dostępnym na dysku podczas eksportu. Podkład pomija budynki i drobne elementy. Do przeglądania nie potrzeba Pythona ani internetu. Otwarcie Mapy.com lub Street View wymaga połączenia. Generator zastępuje ten plik przy każdym uruchomieniu. Plik pozostaje poza ZIP-em i repozytorium.
 
 Po wygenerowaniu kolejnej wersji zapisz zmiany na `main` i odśwież lokalną gałąź strony. Poniższe polecenia nie wysyłają danych do sieci.
 
@@ -34,7 +36,7 @@ git commit -m "Aktualizacja mapy GoForViews"
 git subtree split --prefix=pages -b gh-pages
 ```
 
-Jeśli chcesz udostępnić wyłącznie stronę, wyślij tylko gałąź `gh-pages`. W ustawieniach GitHub Pages wybierz katalog główny tej gałęzi. Alternatywnie możesz umieścić w osobnym repozytorium rozpakowaną zawartość ZIP, zachowując `.nojekyll`. Do przeglądania mapy potrzebny jest serwer HTTP lub HTTPS.
+Jeśli chcesz udostępnić wyłącznie stronę, wyślij tylko gałąź `gh-pages`. W ustawieniach GitHub Pages wybierz katalog główny tej gałęzi. Alternatywnie możesz umieścić w osobnym repozytorium rozpakowaną zawartość ZIP, zachowując `.nojekyll`. Do przeglądania rozpakowanego katalogu Pages potrzebny jest serwer HTTP lub HTTPS.
 
 Eksport obejmuje teren otwarty od 15 pkt, bez autostrad, dróg ekspresowych i schodów. Drogi polne i leśne oraz ścieżki piesze są zapisane osobno. Ich kafle są pobierane po zaznaczeniu tych kategorii lub włączeniu rankingu całej warstwy. Przeglądarka pobiera skompresowane kafle przecinające widok. Początkowa mapa całości pobiera kafle domyślnych kategorii. Mapa wykorzystuje standardowy podkład internetowy OpenStreetMap. Nie zawiera lokalnego podkładu ani cieniowania terenu z serwera Python. Wymaga współczesnej przeglądarki z DecompressionStream. Test lokalny po wygenerowaniu paczki uruchom poleceniem `.venv\Scripts\python.exe smoke_pages.py`.
 

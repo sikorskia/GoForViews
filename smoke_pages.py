@@ -1,6 +1,9 @@
 """Run the zipped Pages release under a repository subpath, without internet."""
 
 import mimetypes
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zipfile import ZipFile
@@ -131,5 +134,46 @@ def check():
             server.shutdown()
 
 
+def check_html():
+    with TemporaryDirectory() as tmp, sync_playwright() as pw:
+        file = Path(tmp) / "Moja mapa.html"
+        shutil.copyfile("GoForViews.html", file)
+        browser = pw.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page(offline=True)
+        errors = []
+        requests = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: requests.append(r.url))
+        try:
+            page.goto(file.as_uri(), wait_until="domcontentloaded")
+
+            def ready():
+                page.wait_for_function(
+                    "document.querySelector('#loadingView')?.hidden && record?.screen"
+                )
+                print(page.inner_text("#stats"), flush=True)
+
+            ready()
+            assert page.evaluate("window.preview.bundle && !map.hasLayer(tiles)")
+            page.check("#extra-track")
+            page.check("#extra-walk")
+            ready()
+            assert page.evaluate("record.data.length/7===overviewRegion.samples")
+            page.select_option("#jump", index=2)
+            ready()
+            page.evaluate("()=>{map.panBy([60,0],{animate:false})}")
+            ready()
+            page.uncheck("#basemap")
+            page.check("#basemap")
+            page.click("#restore")
+            ready()
+            assert not errors, errors
+            assert requests == [file.as_uri()], requests
+        finally:
+            print(errors[:3], page.inner_text("#error"))
+            browser.close()
+
+
 if __name__ == "__main__":
+    check_html()
     check()

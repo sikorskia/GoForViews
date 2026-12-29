@@ -18,6 +18,12 @@ function regionName(r) {
 }
 function atlasBase() {
   if (!terrainMode) return;
+  if (window.preview.bundle) {
+    $("tileStatus").textContent = $("basemap").checked
+      ? "Uproszczony podkład OSM z pliku"
+      : "";
+    return;
+  }
   if (pages) {
     if ($("basemap").checked) tiles.addTo(map);
     else tiles.remove();
@@ -156,12 +162,12 @@ function classKeys() {
   );
 }
 function chooseRegion(r) {
-  history.replaceState(null, "", "?region=" + r.id);
+  if (!window.preview.bundle) history.replaceState(null, "", "?region=" + r.id);
   record = null;
   currentRegion = r;
   active.clear();
   active.add(r.id);
-  placeNames = [];
+  placeNames = window.preview.bundle ? localData.labels : [];
   localTiles?.remove();
   $("styles").hidden = false;
   $("scope").textContent = r.id === "merged" ? "Wspólna mapa" : regionName(r);
@@ -271,12 +277,14 @@ async function startAtlas() {
     stop.id = "stopServer";
   }
   loading.textContent = "Wczytywanie wspólnej mapy…";
-  overviewRegion = await api(pages ? "overview.json" : "/atlas/overview").catch(
-    (e) => {
-      loading.hidden = true;
-      throw e;
-    },
-  );
+  overviewRegion = await (
+    window.preview.bundle
+      ? bundledOverview()
+      : api(pages ? "overview.json" : "/atlas/overview")
+  ).catch((e) => {
+    loading.hidden = true;
+    throw e;
+  });
   setupFilters();
   const towns = (overviewRegion.config.towns || []).map(([lat, lon, name]) => ({
     name,
@@ -506,6 +514,8 @@ function atlasPaint() {
   if (!currentRegion) return;
   const ctx = overlay.getContext("2d");
   ctx.scale(dpr, dpr);
+  const offlineBase = window.preview.bundle && $("basemap").checked;
+  if (offlineBase) paintVectors(ctx, 256 * 2 ** canvasZoom, offset, w, h);
   if (record && $("showData").checked) {
     const { data: a, floats: f } = record,
       size = 256 * 2 ** map.getZoom();
@@ -600,7 +610,7 @@ function atlasPaint() {
       });
     });
   }
-  if (localTiles && map.hasLayer(localTiles)) {
+  if (offlineBase || (localTiles && map.hasLayer(localTiles))) {
     ctx.globalAlpha = 1;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -612,6 +622,7 @@ function atlasPaint() {
       const size =
         kind === "city" || kind === "town" ? 16 : kind === "village" ? 13 : 11;
       if (size < 12 && map.getZoom() < 13) continue;
+      if (offlineBase && size < 16 && canvasZoom < 12) continue;
       const { x, y } = map.latLngToContainerPoint([lat, lon]).add([pad, pad]);
       if (x < 0 || x > w || y < 0 || y > h) continue;
       ctx.font = "600 " + size + "px system-ui";

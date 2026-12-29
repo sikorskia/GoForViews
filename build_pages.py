@@ -1,5 +1,7 @@
 """Build a self-contained static data release from the local merged atlas."""
 
+import base64
+import re
 import gzip
 import json
 import shutil
@@ -8,6 +10,8 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import numpy as np
+import shapely as s
+import terrain
 import atlas
 import road_types
 
@@ -127,11 +131,105 @@ def assets(dest):
     (dest / "index.html").write_text(html, encoding="utf8")
 
 
+def background_data():
+    """Generalize cached OSM vectors in zoom-20 pixels for the portable viewer."""
+    layers, labels = terrain.local("merged")
+    groups = {}
+    for kind, points, offsets, lo, hi in layers:
+        if kind not in {"main", "street", "forest", "water", "river", "stream"}:
+            continue
+        counts = np.diff(offsets)
+        keep = (counts >= 2) & (
+            np.max(hi - lo, axis=1) > (500 if kind == "forest" else 0)
+        )
+        if not keep.any():
+            continue
+        lines = s.linestrings(
+            points[np.repeat(keep, counts)],
+            indices=np.repeat(np.arange(keep.sum()), counts[keep]),
+        )
+        lines = s.simplify(
+            lines, 90 if kind == "forest" else 20, preserve_topology=False
+        )
+        coords = s.get_coordinates(lines).astype("<i4")
+        groups.setdefault(kind, []).append((s.get_num_coordinates(lines), coords))
+    vectors = []
+    for kind, parts in groups.items():
+        counts = np.concatenate([p[0] for p in parts]).astype("<i4")
+        coords = np.concatenate([p[1] for p in parts])
+        coords[1:] = np.diff(coords, axis=0)
+        raw = counts.tobytes() + coords.tobytes()
+        vectors.append(
+            [
+                kind,
+                len(counts),
+                base64.b64encode(gzip.compress(raw, compresslevel=3, mtime=0)).decode(),
+            ]
+        )
+    return {
+        "labels": [
+            label for label in labels if label[3] in ("city", "town", "village")
+        ],
+        "vectors": vectors,
+    }
+
+
+def single_file(dest, target):
+    """Inline the same Pages release. Keep compressed tiles separate for lazy decoding."""
+    html = (dest / "index.html").read_text(encoding="utf8")
+    info = json.loads((dest / "overview.json").read_bytes())
+    html = html.replace(
+        "window.preview={pages:true}", "window.preview={pages:true,bundle:true}"
+    )
+
+    def stylesheet(match):
+        css = (dest / match[1]).read_text(encoding="utf8")
+
+        def inline_png(ref):
+            png = (dest / "leaflet" / ref[1]).read_bytes()
+            return "url(data:image/png;base64," + base64.b64encode(png).decode() + ")"
+
+        return (
+            "<style>"
+            + re.sub(r"url\((images/[\w.-]+\.png)\)", inline_png, css)
+            + "</style>"
+        )
+
+    def script(match):
+        js = (dest / match[1]).read_text(encoding="utf8")
+        return "<script>" + js.replace("</script", r"<\/script") + "\n</script>"
+
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', stylesheet, html)
+    html = re.sub(r'<script src="([^"]+)"></script>', script, html)
+    before, after = html.split("<script>window.offline=null", 1)
+    with target.open("w", encoding="utf8", newline="\n") as out:
+        out.write(before)
+        license_text = (dest / "leaflet/LICENSE").read_text(encoding="utf8")
+        out.write("<!-- Leaflet\n" + license_text + "-->\n")
+        for key, obj in [("overview", info), ("baselayer", background_data())]:
+            out.write(
+                f'<script type="application/json" id="{key}">'
+                + compact(obj).decode().replace("<", r"\u003c")
+                + "</script>\n"
+            )
+        for name, *_ in info["tiles"]:
+            encoded = base64.b64encode((dest / name).read_bytes()).decode()
+            out.write(
+                f'<script type="application/octet-stream" id="{name}">{encoded}</script>\n'
+            )
+        out.write("<script>window.offline=null" + after)
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".pages-build-") as folder:
         dest = Path(folder)
         export_data(dest)
         assets(dest)
+        atlas.read_layer.cache_clear()
+        print("Tworzę samodzielny GoForViews.html…", flush=True)
+        standalone = dest / "GoForViews.html"
+        single_file(dest, standalone)
+        standalone.replace(ROOT / standalone.name)
         with ZipFile(dest / "widoki-pages.zip", "w", ZIP_DEFLATED) as out:
             for file in sorted(dest.rglob("*")):
                 if file.is_file() and file.suffix != ".zip":
@@ -139,7 +237,7 @@ def main():
         (dest / "widoki-pages.zip").replace(ROOT / "widoki-pages.zip")
         # Update generated files only. The ZIP always contains a clean release.
         shutil.copytree(dest, ROOT / "pages", dirs_exist_ok=True)
-        print("Gotowe: pages/index.html i widoki-pages.zip")
+        print("Gotowe: GoForViews.html, pages/index.html i widoki-pages.zip")
 
 
 if __name__ == "__main__":
