@@ -203,7 +203,11 @@ if (!window.preview) toggleMap();
 const shapes = L.layerGroup().addTo(map),
   coverage = L.layerGroup().addTo(map),
   lines = L.layerGroup().addTo(map);
-let selected = new Set(JSON.parse(localStorage.getItem("widokiAreas") || "[]")),
+let selected = new Set(
+    window.preview
+      ? []
+      : JSON.parse(localStorage.getItem("widokiAreas") || "[]"),
+  ),
   active = new Set(),
   areas = [],
   mode,
@@ -932,9 +936,14 @@ function paintVectors(ctx, size, offset, w, h) {
   ctx.lineJoin = ctx.lineCap = "round";
   for (const layer of localData.vectors) {
     const [kind, count, encoded] = layer;
-    if (!layer.data) {
-      const bytes = decodeBytes(encoded);
-      const a = (layer.data = new Int32Array(bytes.buffer));
+    const bundle = window.preview?.bundle;
+    if (
+      bundle &&
+      map.getZoom() < ({ forest: 11, street: 12, stream: 13 }[kind] || 0)
+    )
+      continue;
+    if (!layer.bounds) {
+      const a = (layer.data ??= new Int32Array(decodeBytes(encoded).buffer));
       layer[2] = null;
       const bounds = (layer.bounds = new Int32Array(count * 4));
       let pos = count;
@@ -981,7 +990,8 @@ function paintVectors(ctx, size, offset, w, h) {
     }
     for (let i = 0; i < lines.length; i += 2) {
       ctx.strokeStyle = lines[i];
-      ctx.lineWidth = lines[i + 1];
+      ctx.lineWidth =
+        lines[i + 1] * (bundle ? Math.min(0.7, 2 ** (map.getZoom() - 14)) : 1);
       ctx.stroke(path);
     }
   }
